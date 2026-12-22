@@ -44,13 +44,11 @@ svg{display:block}
 
 /* 홈 */
 #map{position:absolute;inset:0 0 164px;background:#f1edd0;overflow:hidden;transition:bottom .3s;display:block;width:100%}
-#home.full #map{bottom:0}
 #map>svg{position:absolute;left:0;top:0;width:720px;height:710px}
 .map-tools{position:absolute;left:14px;top:18px;height:52px;border-radius:26px;background:#6f6a83;color:#fff;display:flex;gap:28px;align-items:center;padding:0 20px}
 .speed{position:absolute;left:38px;top:235px;font-size:38px;color:#2c2b28}
 .road{position:absolute;left:12px;bottom:14px;width:384px;height:52px;border-radius:8px;background:#131214;color:var(--text);display:grid;place-items:center;font-size:21px;font-weight:600}
 .cards{position:absolute;left:14px;right:14px;bottom:8px;height:146px;display:grid;grid-template-columns:1fr 1fr;gap:12px;transition:opacity .25s,transform .3s}
-#home.full .cards{opacity:0;transform:translateY(40px);pointer-events:none}
 .card{position:relative;background:var(--card);border-radius:8px;text-align:left;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
 .card b{display:block;font-size:19px}.card span{display:block;font-size:18px;margin-top:4px;color:#e6e2da}
 .card>svg{position:absolute;left:40px;bottom:16px}
@@ -344,7 +342,7 @@ button.line:active{background:#ffffff14}
 
     <!-- 홈 -->
     <section class="view with-dock" id="home" data-view="home">
-      <button id="map" aria-label="지도 크게 보기 또는 작게 보기">
+      <div id="map">
         <svg viewBox="0 0 720 710" preserveAspectRatio="xMinYMin slice">
           <path d="M400 460q160-90 330-120v380H370z" fill="#dfe8df"/>
           <path d="M560 520l110-70 34 46-110 74zM470 610l80-50 30 42-80 52z" fill="#ebe6cd" stroke="#d3ceb4" stroke-width="2"/>
@@ -359,7 +357,7 @@ button.line:active{background:#ffffff14}
         </svg>
         <span class="map-tools"><svg width="24" height="24" viewBox="0 0 24 24"><circle class="ln" cx="10" cy="10" r="7"/><path class="ln" d="m15 15 6 6"/></svg><svg width="24" height="24"><use href="#i-gear"/></svg></span>
         <span class="speed">0</span><span class="road">중앙로</span>
-      </button>
+      </div>
       <div class="cards">
         <div class="card now-r"><button class="top" data-app="라디오"><span class="cover"></span><span><b id="now-f"></b>FM</span></button><div class="ctl"><button data-r="prev" aria-label="이전 채널"></button><button data-r="play" aria-label="재생 또는 일시정지"></button><button data-r="next" aria-label="다음 채널"></button></div></div>
         <button class="card" data-open="블루투스"><b>기기 연결</b><span>미디어 기기 연결 안 됨</span><em style="background:#ee7f7c"><svg width="15" height="15"><use href="#i-bt"/></svg></em><svg width="34" height="38"><use href="#i-phone-add"/></svg></button>
@@ -746,9 +744,9 @@ function radio(c) {
 }
 
 // ==== 공조 ====
-// mode 자동·수동·꺼짐, z 바람 방향, heat·vent·wheel 0~3단, 온도 16.5=LO 28.5=HI
-const C = { tab: '공조 장치', mode: '자동', fan: 3, rfan: 2, z: { ws: true, face: false, foot: false }, ac: true, max: false, rec: true, rdef: false, rear: false, sync: true, t: { L: 27, R: 27, RL: 27, RR: 27 }, link: { RL: true, RR: true }, wheel: 2, heat: { L: 2, R: 3, RL: 0, RR: 0 }, vent: { L: 0, R: 0 }, pure: false, pop: '', noti: [['m-link AUTO', '앱이 실행 중입니다', '1시간']] };
-const deg = k => C.max && k.length === 1 ? 'HI' : C.t[k] <= 16.5 ? 'LO' : C.t[k] >= 28.5 ? 'HI' : C.t[k];
+// mode 자동·수동·꺼짐, z 바람 방향, heat·vent·wheel 0~3단, 온도 16=LO 29=HI, link 뒷좌석 좌우 동기화
+const C = { tab: '공조 장치', mode: '자동', fan: 3, rfan: 2, z: { ws: true, face: false, foot: false }, ac: true, max: false, rec: true, rdef: false, rear: false, sync: true, t: { L: 27, R: 27, RL: 27, RR: 27 }, link: true, wheel: 2, heat: { L: 2, R: 3, RL: 0, RR: 0 }, vent: { L: 0, R: 0 }, pure: false, pop: '', noti: [['m-link AUTO', '앱이 실행 중입니다', '1시간']] };
+const deg = k => C.max && k.length === 1 ? 'HI' : C.t[k] <= 16 ? 'LO' : C.t[k] >= 29 ? 'HI' : C.t[k];
 const fanIc = (n = 34) => `<svg width="${n}" height="${n}"><use href="#i-fan${C.mode === '꺼짐' ? '-off' : ''}"/></svg>`;
 const strands = (n, f) => `<g class="air f${C.max ? 6 : C.fan}">${Array.from({ length: n }, (_, i) => `<path d="${f(i / (n - 1))}"/>`).join('')}</g>`;
 const seat = (x, y, w = 92, o = 1) => `<g opacity="${o}"><rect x="${x}" y="${y}" width="${w}" height="84" rx="16" fill="#e6d6ca"/><path d="M${x + 14} ${y + 10}v62M${x + w - 14} ${y + 10}v62M${x + 14} ${y + 38}h${w - 28}" stroke="#bfa999" stroke-width="2" fill="none"/><rect x="${x - 3}" y="${y + 78}" width="${w + 6}" height="50" rx="14" fill="#d5c1b3"/><rect x="${x + 22}" y="${y + 92}" width="${w - 44}" height="28" rx="6" fill="#bda695"/></g>`;
@@ -777,8 +775,8 @@ const CTAB = {
     return `<div class="cv ${off ? 'off' : ''}"><div class="seg" role="radiogroup">${['자동', '수동', '꺼짐'].map(m => `<button role="radio" aria-checked="${C.mode === m}" data-c="mode:${m}">${m === '꺼짐' ? '공조 꺼짐' : m}</button>`).join('')}</div>
       ${off ? `<button class="flip" style="top:92px;background:none" data-c="mode:자동" aria-label="공조 켜기">${fanIc(42)}</button>` : `<div class="fanbar" role="radiogroup">${fanIc(38)}<i></i>${(C.rear ? ['Off', 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, '최대']).map((n, x) => `<button role="radio" aria-checked="${f === (C.rear ? x : x + 1)}" data-c="fan:${C.rear ? x : x + 1}">${n}</button>`).join('')}</div>`}
       ${artwork()}` + (C.rear ? `<button class="flip" style="top:186px" data-c="rear">${svg('up_', 34)}앞좌석</button>${rd('rh:RL', svg('heat', 36), '', C.heat.RL, 'left:78px;top:330px', 0, C.heat.RL)}${rd('rh:RR', svg('heat', 36), '', C.heat.RR, 'left:642px;top:330px', 0, C.heat.RR)}
-        ${['RL', 'RR'].map((k, i) => `<div class="rear-t" style="${i ? 'right' : 'left'}:34px"><button class="lk" data-c="link:${k}" aria-pressed="${C.link[k]}" aria-label="앞좌석 온도와 동기화">${svg('link', 40)}</button>${steps(k)}뒷좌석 ${i ? '우' : '좌'}측</div>`).join('')}`
-      : `${['ws', 'face', 'foot'].map((z, i) => rd('z:' + z, svg(z, 38), '', C.max ? z === 'ws' : C.mode !== '자동' && C.z[z], `left:78px;top:${246 + i * 104}px`)).join('')}${rd('ac', 'A/C', '', C.ac, 'left:642px;top:246px')}
+        ${['RL', 'RR'].map((k, i) => `<div class="rear-t" style="${i ? 'right' : 'left'}:34px"><button class="lk" data-c="link:${k}" aria-pressed="${C.link}" aria-label="뒷좌석 좌우 온도 동기화">${svg('link', 40)}</button>${steps(k)}뒷좌석 ${i ? '우' : '좌'}측</div>`).join('')}`
+      : `${['ws', 'face', 'foot'].map((z, i) => rd('z:' + z, svg(z, 38), '', C.max ? z === 'ws' : C.mode === '수동' && C.z[z], `left:78px;top:${246 + i * 104}px`)).join('')}${rd('ac', 'A/C', '', C.ac, 'left:642px;top:246px')}
         <button class="flip" style="top:520px" data-c="rear">${svg('dn_', 34)}뒷좌석</button>
         ${rd('max', svg('maxdef', 38), '최대 성에 제거', C.max, 'left:124px;top:632px')}${rd('rec', svg('recirc', 38), '공기 재순환', C.rec && !C.max && !off, 'left:360px;top:632px', C.max || off)}${rd('rdef', svg('reardef', 38), '후방 성에 제거', C.rdef, 'left:596px;top:632px')}`) + '</div>';
   },
@@ -807,11 +805,11 @@ function drawClimate() {
   $('#noti').innerHTML = `<div class="in"><h2>알림${C.noti.length ? '<button data-c="clear">모두 삭제</button>' : ''}</h2>${C.noti.map(([n, d, t]) => `<button class="nt" data-ext="${n}">${appIcon(n)}<span><b>${n}</b>${d}</span><small>${t}</small></button>`).join('') || '<p style="font-size:20px;color:var(--sub)">새 알림이 없습니다</p>'}</div><button class="up" data-c="noti" aria-label="알림 닫기"><i></i></button>`;
 }
 function setTemp(k, d) {
-  if (C.max) C.max = false;
-  C.t[k] = Math.min(28.5, Math.max(16.5, C.t[k] + d));
-  if (k === 'R' && d) C.sync = false; if (k.length === 2 && d) C.link[k] = false;
+  C.t[k] = Math.min(29, Math.max(16, C.t[k] + d));
+  if (k === 'RL' || k === 'RR') { if (C.link) C.t.RL = C.t.RR = C.t[k]; return; }
+  C.max = false;
+  if (k === 'R' && d) C.sync = false;
   if (C.sync) C.t.R = C.t.L;
-  if (C.link.RL) C.t.RL = C.t.L; if (C.link.RR) C.t.RR = C.t.R;
 }
 function climate(c, a) {
   if (c === 'pop') C.pop = C.pop === a ? '' : a;
@@ -830,9 +828,9 @@ function climate(c, a) {
   else if (c === 'rdef') C.rdef = !C.rdef;
   else if (c === 'rear') C.rear = !C.rear;
   else if (c === 'rh') C.heat[a] = (C.heat[a] + 3) % 4;
-  else if (c === 'link') { C.link[a] = !C.link[a]; setTemp('L', 0); }
+  else if (c === 'link') { C.link = !C.link; setTemp(a, 0); }
   else if (c === 'sync') { C.sync = !C.sync; setTemp('L', 0); }
-  else if (c === 'up' || c === 'dn') setTemp(a, c === 'up' ? .5 : -.5);
+  else if (c === 'up' || c === 'dn') setTemp(a, c === 'up' ? 1 : -1);
   else if (c === 'wheel') C.wheel = +a;
   else if (c === 'heat' || c === 'vent') { C[c][C.pop] = +a; if (+a) C[c === 'heat' ? 'vent' : 'heat'][C.pop] = 0; }
   else if (c === 'pure') C.pure = !C.pure;
@@ -871,7 +869,7 @@ function show(v) {
 function dockCards() { // 라디오를 켠 뒤 홈에 카드가 보이면 최근 앱, 아니면 재생 위젯
   const on = $('#dock').classList.contains('playing');
   $('#home').classList.toggle('playing-r', on);
-  $('#dock').classList.toggle('cards', on && view === 'home' && !$('#home').classList.contains('full'));
+  $('#dock').classList.toggle('cards', on && view === 'home');
 }
 function showTab(t) {
   tab = t;
@@ -888,10 +886,9 @@ function toast(m) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (b.id === 'home-key') { $('#home').classList.remove('full'); show('home'); }
+  if (b.id === 'home-key') show('home');
   else if (b.id === 'btn-apps') show(view === 'apps' ? 'home' : 'apps');
   else if (b.id === 'btn-car') carView() ? show('home') : showTab('quick');
-  else if (b.id === 'map') { $('#home').classList.toggle('full'); dockCards(); }
   else if (d.tab) showTab(d.tab);
   else if ('settings' in d) showTab('settings');
   else if (d.go) show(d.go);
