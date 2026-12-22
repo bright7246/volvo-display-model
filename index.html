@@ -21,6 +21,7 @@ svg{display:block}
 #device{position:absolute;left:0;top:0;width:760px;height:1056px;transform-origin:0 0;background:#0a0a0b;border-radius:34px;box-shadow:0 0 0 2px #2b2b2e,0 30px 80px #000}
 #screen{position:absolute;left:20px;top:20px;width:720px;height:960px;background:var(--bg);border-radius:14px;overflow:hidden}
 #home-key{position:absolute;left:50%;bottom:6px;width:300px;height:60px;margin-left:-150px;display:grid;place-items:center}
+#home-key{touch-action:none;-webkit-touch-callout:none}
 #home-key i{width:92px;height:5px;border-radius:3px;background:#d9d6d0}
 #home-key:active i{background:var(--blue)}
 #dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50}
@@ -44,6 +45,8 @@ svg{display:block}
 
 /* 홈 */
 #map{position:absolute;inset:0 0 164px;background:#f1edd0;overflow:hidden;transition:bottom .3s;display:block;width:100%}
+#home.bigmap #map{bottom:0}
+#home.bigmap .cards{opacity:0;transform:translateY(40px);pointer-events:none}
 #map>svg{position:absolute;left:0;top:0;width:720px;height:710px}
 .map-tools{position:absolute;left:14px;top:18px;height:52px;border-radius:26px;background:#6f6a83;color:#fff;display:flex;gap:28px;align-items:center;padding:0 20px}
 .speed{position:absolute;left:38px;top:235px;font-size:38px;color:#2c2b28}
@@ -150,6 +153,15 @@ input[type=range]::-moz-range-thumb{width:34px;height:34px;border:0;border-radiu
 .tip{display:block;width:100%;background:#5b80c8;color:#fff;padding:30px;font-size:17px}.tip b{display:block;font-size:23px;margin-bottom:8px}
 .chk{flex:none;width:38px;height:38px;border:2px solid #77747a;border-radius:4px;display:grid;place-items:center;color:transparent}
 [aria-checked=true]>.chk{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* 스크린 클리닝, 재부팅 */
+#boot{position:absolute;inset:0;background:#050506;z-index:60;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;text-align:center;font-size:20px;line-height:1.6;font-weight:600}
+#boot.on{opacity:1;visibility:visible}#boot.bar{bottom:72px}#boot>div{position:absolute;left:0;right:0;top:390px}
+.vw{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.55em;text-indent:.55em}
+#boot .who{top:70px;display:flex;justify-content:center;align-items:center;gap:16px;text-align:left;font-size:22px;line-height:1.3}#boot .who .avatar{width:62px;height:62px}#boot .who small{display:block;font-size:16px;color:var(--sub);font-weight:500}
+#splash{position:absolute;inset:0;background:#050506;text-align:center;color:#fff;display:none;z-index:2}#splash.on{display:block}
+#splash .vw{font-size:19px;padding-top:56px}#splash svg{margin:22px auto 0}#splash p{position:absolute;left:0;right:0;bottom:34px;font-size:20px;line-height:1.6;font-weight:600}
+#splash i{position:absolute;bottom:128px;width:96px;height:20px;background:#fff;filter:blur(3px);box-shadow:0 0 34px 8px #ffffff59;border-radius:4px 60px 40px 10px}#splash i:last-of-type{transform:scaleX(-1)}
 
 /* 공조 */
 #climate .temp,#climate .seat{transition:opacity .2s}#climate.off .temp{color:#a7a39d}#climate .seat.cool{color:var(--blue)}#climate .seat.none{color:#cfcbc4}
@@ -357,6 +369,7 @@ button.line:active{background:#ffffff14}
         </svg>
         <span class="map-tools"><svg width="24" height="24" viewBox="0 0 24 24"><circle class="ln" cx="10" cy="10" r="7"/><path class="ln" d="m15 15 6 6"/></svg><svg width="24" height="24"><use href="#i-gear"/></svg></span>
         <span class="speed">0</span><span class="road">중앙로</span>
+        <div id="splash"><div class="vw">VOLVO</div><svg width="92" height="88" viewBox="0 0 92 88"><defs><linearGradient id="tm" x1="1" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#1fe0a8"/><stop offset=".45" stop-color="#19b5f0"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><path d="M2 2h54v20H2z" fill="#e312d8"/><path d="M90 2H66Q38 2 38 32v54h20V34q0-12 12-12h20z" fill="url(#tm)"/></svg><i style="left:96px"></i><i style="right:96px"></i><p>안전을 위해 정차 시에만 내비게이션을 조작해 주시기 바랍니다.<br>실제 도로 상황에 따라 교통 법규를 준수하시기 바랍니다.</p></div>
       </div>
       <div class="cards">
         <div class="card now-r"><button class="top" data-app="라디오"><span class="cover"></span><span><b id="now-f"></b>FM</span></button><div class="ctl"><button data-r="prev" aria-label="이전 채널"></button><button data-r="play" aria-label="재생 또는 일시정지"></button><button data-r="next" aria-label="다음 채널"></button></div></div>
@@ -463,6 +476,7 @@ button.line:active{background:#ffffff14}
     <div id="noti"></div>
     <div id="toast" role="status"></div>
     <div id="dim"></div>
+    <div id="boot" role="status"></div>
   </div>
   <button id="home-key" aria-label="홈 화면으로"><i></i></button>
 </div>
@@ -869,7 +883,7 @@ function show(v) {
 function dockCards() { // 라디오를 켠 뒤 홈에 카드가 보이면 최근 앱, 아니면 재생 위젯
   const on = $('#dock').classList.contains('playing');
   $('#home').classList.toggle('playing-r', on);
-  $('#dock').classList.toggle('cards', on && view === 'home');
+  $('#dock').classList.toggle('cards', on && view === 'home' && !$('#home').classList.contains('bigmap'));
 }
 function showTab(t) {
   tab = t;
@@ -886,7 +900,7 @@ function toast(m) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (b.id === 'home-key') show('home');
+  if (b.id === 'home-key') homeKey();
   else if (b.id === 'btn-apps') show(view === 'apps' ? 'home' : 'apps');
   else if (b.id === 'btn-car') carView() ? show('home') : showTab('quick');
   else if (d.tab) showTab(d.tab);
@@ -898,6 +912,45 @@ document.addEventListener('click', e => {
   else if (b.getAttribute('aria-disabled') === 'true') toast('지금은 사용할 수 없습니다');
   else if (d.q) { S[d.q] = !S[d.q]; sync(); }
 });
+
+// ==== 홈 버튼 ====
+// 짧게: 지도 화면이면 지도 크게·작게, 다른 화면이면 지도 화면으로
+// 길게: 5초 스크린 클리닝, 계속 눌러 15초가 되면 재부팅. 클리닝 중 다시 5초 누르면 해제
+const HOLD = { clean: 5000, reboot: 15000 };
+const BOOT = { black: 5000, logo: 4000, profile: 3000, splash: 4500 }; // 재부팅 단계별 시간(실차는 전체 약 45초)
+const hk = { timers: [], long: false, open: false, clean: false, boot: false };
+const bootView = (html, cls = '') => { const b = $('#boot'); if (html !== null) b.innerHTML = html; b.className = html === null ? '' : 'on ' + cls; };
+function homeKey() {
+  if (hk.long || hk.clean || hk.boot) return;
+  if (hk.open) { hk.open = false; return; } // 열려 있던 창만 닫음
+  if (view === 'home') { $('#home').classList.toggle('bigmap'); dockCards(); } else show('home');
+}
+function release() { hk.timers.forEach(clearTimeout); hk.timers = []; }
+async function reboot() {
+  const wait = t => new Promise(f => setTimeout(f, t));
+  hk.boot = true; hk.clean = false; release();
+  bootView('');
+  C.pop = ''; $('#noti').classList.remove('on'); $('#toast').classList.remove('on'); S.playing = false; drawApp(); drawClimate();
+  $('#home').classList.remove('bigmap'); show('home');
+  await wait(BOOT.black); bootView('<div class="vw" style="font-size:27px">VOLVO</div>');
+  await wait(BOOT.logo); bootView('<div class="who"><span class="avatar"></span><span>오너<small>불러오는 중...</small></span></div><div><i class="spin" style="display:block;width:84px;height:84px;margin:0 auto"></i></div>', 'bar');
+  await wait(BOOT.profile); $('#splash').classList.add('on'); bootView(null);
+  await wait(BOOT.splash); $('#splash').classList.remove('on'); hk.boot = false;
+}
+$('#home-key').addEventListener('pointerdown', e => {
+  release(); hk.long = false; hk.open = !!C.pop || $('#noti').classList.contains('on');
+  if (hk.boot) return;
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+  const was = hk.clean;
+  hk.timers.push(setTimeout(() => {
+    hk.long = true; hk.clean = !was;
+    if (was) return bootView(null);
+    bootView('<div>스크린 클리닝 모드 활성화<br><span style="font-weight:500">홈 버튼을 길게 눌러 비활성화</span></div>');
+  }, HOLD.clean));
+  if (!was) hk.timers.push(setTimeout(reboot, HOLD.reboot));
+});
+for (const t of ['pointerup', 'pointercancel']) $('#home-key').addEventListener(t, release);
+$('#home-key').addEventListener('contextmenu', e => e.preventDefault());
 
 // ---- 밝기
 const br = $('#bright');
