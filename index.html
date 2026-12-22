@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>센터 디스플레이 체험</title>
+<style>
+:root{
+  --bg:#131214; --card:#2a292b; --card-hi:#3b3a3c; --bar:#3a393b; --line:#38373a;
+  --text:#f4f1ea; --sub:#b5b1ab; --off:#7b7874; --blue:#0db2f5; --blue-dim:#2f6f97; --red:#ff3b2b;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#050506}
+body{position:fixed;inset:0;font-family:Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+svg{display:block}
+.ln{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 720x960 고정 화면을 창 크기에 맞춰 확대·축소 */
+#device{position:absolute;left:0;top:0;width:760px;height:1056px;transform-origin:0 0;background:#0a0a0b;border-radius:34px;box-shadow:0 0 0 2px #2b2b2e,0 30px 80px #000}
+#screen{position:absolute;left:20px;top:20px;width:720px;height:960px;background:var(--bg);border-radius:14px;overflow:hidden}
+#home-key{position:absolute;left:50%;bottom:6px;width:300px;height:60px;margin-left:-150px;display:grid;place-items:center}
+#home-key i{width:92px;height:5px;border-radius:3px;background:#d9d6d0}
+#home-key:active i{background:var(--blue)}
+#dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50}
+
+/* 상태바 */
+#status{position:absolute;inset:0 0 auto;height:76px;z-index:20}
+#status .handle{position:absolute;left:50%;top:26px;width:88px;height:4px;margin-left:-44px;border-radius:2px;background:#eae7e0}
+#clock{position:absolute;left:18px;top:38px;font-size:19px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+#status .right{position:absolute;right:14px;top:18px;display:flex;align-items:center;gap:13px;font-size:14px;font-weight:700}
+.bt{width:42px;height:42px;border-radius:10px;background:#29282b;display:grid;place-items:center;color:#8b8884}
+.avatar{border-radius:50%;background:linear-gradient(115deg,#8fd0f2 15%,#f7a59b 75%)}
+#status .avatar{width:38px;height:38px}
+
+/* 화면 */
+.view{position:absolute;inset:76px 0 72px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .24s,transform .24s,visibility .24s}
+.view.on{opacity:1;visibility:visible;transform:none;transition:opacity .24s,transform .24s}
+.view:not(.on),.pane:not(.on){pointer-events:none}
+.view.with-dock{bottom:174px}
+.scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#d8d4cc transparent;overscroll-behavior:contain}
+.scroll::-webkit-scrollbar{width:4px}.scroll::-webkit-scrollbar-thumb{background:#d8d4cc;border-radius:2px}
+
+/* 홈 */
+#map{position:absolute;inset:0 0 164px;background:#f1edd0;overflow:hidden;transition:bottom .3s;display:block;width:100%}
+#home.full #map{bottom:0}
+#map>svg{position:absolute;left:0;top:0;width:720px;height:710px}
+.map-tools{position:absolute;left:14px;top:18px;height:52px;border-radius:26px;background:#6f6a83;color:#fff;display:flex;gap:28px;align-items:center;padding:0 20px}
+.speed{position:absolute;left:38px;top:235px;font-size:38px;color:#2c2b28}
+.road{position:absolute;left:12px;bottom:14px;width:384px;height:52px;border-radius:8px;background:#131214;color:var(--text);display:grid;place-items:center;font-size:21px;font-weight:600}
+.cards{position:absolute;left:14px;right:14px;bottom:8px;height:146px;display:grid;grid-template-columns:1fr 1fr;gap:12px;transition:opacity .25s,transform .3s}
+#home.full .cards{opacity:0;transform:translateY(40px);pointer-events:none}
+.card{position:relative;background:var(--card);border-radius:8px;text-align:left;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
+.card b{display:block;font-size:19px}.card span{display:block;font-size:18px;margin-top:4px;color:#e6e2da}
+.card>svg{position:absolute;left:40px;bottom:16px}
+.card em{position:absolute;right:16px;top:14px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.card:active,.tile:active,.wide:active{filter:brightness(1.25)}
+
+/* 앱 바 / 공조 바 */
+#dock{position:absolute;left:0;right:0;bottom:72px;height:102px;background:#08080a;transition:opacity .2s,visibility .2s;z-index:10}
+#dock.hide{opacity:0;visibility:hidden}
+#dock button{position:absolute;top:10px;width:120px;margin-left:-60px;text-align:center;font-size:17px;font-weight:600}
+#dock .ic{width:52px;height:52px;margin:0 auto 5px}
+.ic{border-radius:50%;display:grid;place-items:center;color:#fff}
+#climate{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--bar);z-index:15}
+#climate button{position:absolute;top:0;height:72px;display:flex;align-items:center;justify-content:center;gap:10px}
+#climate .temp{font-size:36px;font-weight:300;width:112px;font-variant-numeric:tabular-nums}
+#climate .seat{color:var(--red);width:52px}
+#climate .fan{flex-direction:column;gap:0;font-size:15px;font-weight:600;width:110px;left:297px}
+
+/* 앱 목록 */
+#apps h1{font-size:24px;font-weight:600;padding:26px 30px 18px;border-bottom:1px solid var(--line)}
+.grid{position:absolute;inset:78px 0 110px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:164px;padding:26px 8px 0}
+.app{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:19px;font-weight:600;line-height:1.25;padding:0 6px;word-break:keep-all}
+.app .ic{width:68px;height:68px;font-size:32px;font-weight:800;flex:none}
+.app:active .ic{transform:scale(.94)}
+.app-foot{position:absolute;left:28px;right:28px;bottom:16px;height:82px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wide{background:#4c4b4d;border-radius:8px;font-size:21px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:16px}
+.wide .ic{width:52px;height:52px}
+
+/* 차량 패널 */
+.tabs{position:absolute;left:0;right:0;top:44px;height:54px;display:flex;justify-content:center;gap:12px;border-bottom:1px solid var(--line)}
+.tabs button{position:relative;padding:0 11px;font-size:22px;color:#cfcbc4}
+.tabs button[aria-selected=true]{color:var(--text);font-weight:700}
+.tabs button[aria-selected=true]::after{content:"";position:absolute;left:11px;right:11px;bottom:3px;height:4px;background:var(--text)}
+.pane{position:absolute;inset:98px 0 0;opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.pane.on{opacity:1;visibility:visible;transition:opacity .22s}
+.bright{position:absolute;left:118px;top:28px;width:474px;height:70px;border-radius:35px;background:#333234;display:flex;align-items:center;padding:0 34px 0 17px;gap:16px}
+.bright i{width:1px;height:34px;background:#59575a}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:44px;background:none;cursor:pointer;--v:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#666467 var(--a,0%),var(--blue) var(--a,0%) var(--v),#666467 var(--v))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-14px;border-radius:50%;background:#fffaf0;box-shadow:0 2px 6px #0008}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#666467 var(--a,0%),var(--blue) var(--a,0%) var(--v),#666467 var(--v))}
+input[type=range]::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:50%;background:#fffaf0}
+.quick-car{position:absolute;left:270px;top:204px;width:180px}
+.qk{position:absolute;width:150px;text-align:center;font-size:18px;font-weight:600}
+.qk .ic{width:68px;height:68px;margin:0 auto 14px;background:#3a393c;transition:background .2s}
+.qk[aria-pressed=true] .ic{background:var(--blue)}
+.qk[aria-disabled=true]{color:#a7a39d;font-weight:500}
+.qk[aria-disabled=true][aria-pressed=true] .ic{background:var(--blue-dim)}
+.tiles{position:absolute;inset:8px 18px 12px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr 1fr;gap:12px}
+.tile{position:relative;grid-column:span 2;background:#201f21;border-radius:9px;overflow:hidden;display:flex;flex-direction:column}
+.tile.big{grid-column:span 3}
+.tile .art{flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:hidden}
+.tile .cap{width:100%;background:#363537;padding:12px 8px;min-height:112px}
+.tile.big .cap{min-height:100px}
+.tile b{display:block;font-size:23px}.tile small{display:block;font-size:17px;color:#dcd8d0;margin-top:5px;line-height:1.45;word-break:keep-all}
+.sq{width:56px;height:66px;border:1px solid #5a585b;border-radius:7px;background:#302f31;display:grid;place-items:center}
+.state-msg{position:absolute;left:38px;top:86px;display:flex;align-items:center;gap:20px;font-size:25px;font-weight:600}
+.state-car{position:absolute;right:52px;top:86px;width:178px}
+.state-foot{position:absolute;left:14px;right:14px;bottom:26px;height:70px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* 하위 화면 */
+.head{height:88px;display:flex;align-items:center;gap:20px;padding:12px 26px 0;font-size:25px;border-bottom:1px solid var(--line)}
+.head button{width:52px;height:52px;margin-left:-14px;display:grid;place-items:center}
+.row{display:flex;gap:18px;padding:26px 28px;border-bottom:1px solid var(--line)}
+.row b{font-size:21px}.row small{display:block;font-size:17px;color:var(--sub);margin-top:5px}
+.tire-msg{display:flex;align-items:center;gap:16px;padding:32px 38px;font-size:21px;font-weight:600}
+.tire-btn{position:absolute;left:50%;bottom:122px;width:320px;height:64px;margin-left:-160px;border-radius:7px;background:#2c2b2d;color:var(--off);font-size:20px;font-weight:600}
+.tire-note{position:absolute;left:0;right:0;bottom:62px;text-align:center;font-size:18px;font-weight:600}
+.tire-note span{color:var(--blue)}
+
+/* 앱 화면 */
+.app-head{height:88px;display:flex;align-items:center;gap:14px;padding:12px 24px 0;font-size:25px;border-bottom:1px solid var(--line)}
+.app-head .ic{width:30px;height:30px}.app-head .r{margin-left:auto;display:flex;gap:26px;align-items:center}.app-head .r button{min-width:44px;height:44px;display:grid;place-items:center}
+.atabs{display:grid;grid-template-columns:1fr 1fr;height:88px;border-bottom:1px solid var(--line)}
+.atabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:18px;font-weight:600;color:#cfcbc4;border-bottom:5px solid transparent}
+.atabs.big button{font-size:24px}.atabs button[aria-selected=true]{color:var(--text);border-color:var(--text)}
+.a-body{position:absolute;left:0;right:0;bottom:0}
+.ch{display:flex;align-items:center;height:97px;border-bottom:1px solid var(--line);padding-left:24px}
+.ch .pick{flex:1;height:100%;display:flex;align-items:center;gap:24px;text-align:left}.ch .cov{width:66px;height:66px;background:#454447;display:grid;place-items:center;color:#9b9892}
+.ch b{font-size:22px}.ch small{display:block;font-size:16px;color:var(--sub);margin-top:4px}.ch.now b{color:var(--blue)}
+.ch>span{font-size:19px;color:#cfcbc4;padding-right:24px;border-right:1px solid #48464a}.ch .fav{width:84px;height:80px;display:grid;place-items:center}.ch .fav[aria-pressed=true]{color:#ffcf4a}
+.player{position:absolute;left:0;right:0;bottom:0;height:82px;background:#3a393b;display:flex;align-items:center;gap:26px;padding:0 24px;font-size:21px;font-weight:600}
+.player small{display:block;font-size:16px}.player div{flex:1}.player button{width:64px;height:64px;display:grid;place-items:center}
+.cover{width:62px;height:62px;border-radius:9px;background:linear-gradient(135deg,#ff8f7e,#ff6b4a 60%,#ffc09a);flex:none}
+.mid{position:absolute;left:0;right:0;text-align:center}.mid b{display:block;font-size:36px}.mid p{font-size:20px;margin:18px 0 44px}
+.mid .cta{position:static;margin:0 auto;display:block}.pill{height:64px;padding:0 28px;border-radius:32px;background:#4a494c;font-size:21px;font-weight:600}
+#dock .media{position:absolute;left:122px;width:220px;margin-left:-110px;top:14px;height:76px;border-radius:10px;background:#3a393b;display:none;align-items:center;justify-content:space-around}
+#dock .media .cover{width:56px;height:56px;background:linear-gradient(115deg,#8fd0f2 15%,#f7a59b 75%)}
+#dock .media button{position:static;width:auto;margin:0;padding:8px 16px}
+#dock.playing .media{display:flex}#dock.playing .idle{display:none}
+.nugu{padding:18px 20px 40px}.nugu>*{border-radius:10px;margin-bottom:14px}
+.wx{display:flex;align-items:center;gap:26px;padding:20px 30px;background:linear-gradient(100deg,#19a9cc,#4fb7d3 55%,#a9cdd3);color:#fff;font-size:18px;font-weight:600}.wx b{font-size:25px;display:block}
+.day{display:flex;align-items:center;background:var(--card);overflow:hidden;gap:24px;padding-right:20px}.day .dt{width:92px;height:130px;background:#454447;text-align:center;padding-top:22px;font-size:17px;font-weight:600}.day .dt b{display:block;font-size:42px;margin-top:4px}
+.day div:nth-child(2){flex:1;font-size:17px;color:#dcd8d0}.day div:nth-child(2) b{display:block;font-size:22px;color:var(--text);margin-bottom:8px}
+.nb{flex:none;border-radius:30px;padding:0 24px;height:56px;font-size:19px;font-weight:600;background:#5a585c}.nb.on{background:var(--blue)}
+.box{background:var(--card);padding:22px 20px}.box h2{display:flex;justify-content:space-between;align-items:center;font-size:23px;margin-bottom:18px}.box h2 button{font-size:19px;font-weight:500;min-height:44px;padding:0 6px}
+.rt{display:flex;align-items:center;background:#464548;border-radius:9px;padding:16px 18px;margin-top:12px}.rt div{flex:1;min-width:0;font-size:17px}.rt em{font-style:normal;font-size:15px;color:var(--blue);border:1px solid var(--blue);padding:1px 6px}.rt b{display:block;font-size:22px;margin:8px 0}
+.say{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;padding:18px;border-bottom:1px solid #5d5b5f;font-size:16px;color:#dcd8d0}.say b{display:block;font-size:21px;color:var(--text);margin-top:6px}.says{background:#464548;border-radius:9px}.says button:last-child{border:0}
+.tip{display:block;width:100%;background:#5b80c8;color:#fff;padding:30px;font-size:17px}.tip b{display:block;font-size:23px;margin-bottom:8px}
+.chk{flex:none;width:38px;height:38px;border:2px solid #77747a;border-radius:4px;display:grid;place-items:center;color:transparent}
+[aria-checked=true]>.chk{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* 세부 메뉴 */
+#d-right{margin-left:auto}#d-right button:not(.sw){width:auto;margin:0;font-size:19px;font-weight:600}
+#d-body{position:absolute;inset:88px 0 0;padding:0 14px 28px}
+#d-back{flex:none}
+.sec{display:flex;align-items:center;gap:18px;font-size:25px;font-weight:600;padding:30px 10px 16px}
+.sec small{display:block;font-size:17px;font-weight:500;color:var(--sub);margin-top:6px}
+.group{background:var(--card);border-radius:9px;margin:14px 0;padding:0 14px}.sec+.group{margin-top:0}
+.line{display:flex;align-items:center;gap:18px;width:100%;min-height:86px;padding:14px 8px;text-align:left;border-bottom:1px solid #48464a}
+.group>.line:last-child{border:0}
+.line .tx{flex:1;min-width:0}.line b{display:block;font-size:21px;font-weight:600;word-break:keep-all}
+.line small{display:block;font-size:17px;line-height:1.4;color:#d5d0c8;margin-top:4px;word-break:keep-all}
+.line>svg,.line>span:not(.tx){flex:none}.chev{margin-right:8px}
+button.line:active{background:#ffffff14}
+.line.off .tx,.line.off>svg:first-child{color:var(--off)}.line.off small{color:var(--off)}
+.line.off .sw[aria-checked=true]{background:var(--blue-dim)}.line.off .rb{color:var(--off)}
+.wide-r{flex-direction:column;align-items:stretch;gap:12px}.wide-r .tx{flex:none}
+.wide-r input,.has-sl input{flex:none}.has-sl:not(.wide-r) input{width:330px}
+.sw{flex:none;width:64px;height:44px;padding:5px 0;position:relative;background:none!important}
+.sw::before{content:"";position:absolute;inset:5px 0;border-radius:17px;background:#5d5b5e;transition:background .2s}
+.sw i{position:absolute;left:0;top:5px;width:34px;height:34px;border-radius:50%;background:#fffaf0;transition:transform .2s}
+.sw[aria-checked=true]::before{background:var(--blue)}.sw[aria-checked=true] i{transform:translateX(30px)}
+.sw[aria-disabled=true][aria-checked=true]::before{background:var(--blue-dim)}.sw[aria-disabled=true] i{background:#c9c4ba}
+.seg{display:flex;background:#454447;border-radius:34px;height:68px;flex:none}
+.line:not(.wide-r) .seg{width:340px}
+.seg button{flex:1;border-radius:34px;font-size:20px;font-weight:500;transition:background .2s}
+.seg button[aria-checked=true]{background:var(--blue);color:#fff;font-weight:600}
+.rb{flex:none;width:250px;height:60px;border-radius:5px;background:#4c4b4e;font-size:20px;font-weight:600}
+.line.off .rb{background:#353437}.rb.blue,.cta.blue{background:var(--blue);color:#fff}
+.mini{width:36px;height:36px;font-size:18px;font-weight:800}
+.empty{position:absolute;left:0;right:0;top:240px;text-align:center}.empty b{font-size:34px}.empty p{font-size:19px;margin-top:16px}
+.devs{display:flex;gap:34px;padding:10px 6px}
+.people{display:flex;justify-content:center;gap:44px;padding:20px 0 12px}.people button{width:84px;font-size:17px;font-weight:600}
+.people .avatar{width:58px;height:58px;margin:0 auto 8px;display:grid;place-items:center;font-size:24px;color:#33506a}.avatar.gray{background:#3b3a3d;color:var(--text)}
+#status .avatar{display:grid;place-items:center;font-size:20px;color:#33506a}
+.bt.on{color:var(--text)}
+.owner{text-align:center;padding-top:50px}.owner h2{font-size:32px}.owner .pic{display:flex;justify-content:center;align-items:center;gap:80px;margin:44px 0 34px}.owner p{font-size:20px;line-height:1.55;padding:0 50px;word-break:keep-all}
+.cta{position:absolute;left:50%;top:650px;width:404px;height:66px;margin-left:-202px;border-radius:5px;background:#6a686b;font-size:21px;font-weight:600}
+.full{display:block;width:100%;height:66px;margin:4px 0 16px;border-radius:5px;background:#4c4b4e;font-size:20px;font-weight:600}
+.intro{padding:28px 10px 14px}.intro h2{font-size:33px}.intro p{font-size:20px;margin-top:16px}#d-body em{font-style:normal;color:var(--blue)}
+.long{font-size:20px;line-height:1.55;padding:18px 8px 22px;word-break:keep-all}.long.small{font-size:17px}
+.reset{padding:26px 14px;font-size:20px;line-height:1.55;font-weight:500}.reset ul{padding-left:26px;margin-bottom:18px}
+.store{display:grid;grid-template-columns:44px 1fr auto;align-items:center;padding:30px 12px;font-size:21px;border-bottom:1px solid var(--line);row-gap:30px}
+.store i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--p),#666467 var(--p))}
+.sound{display:flex;align-items:center;gap:36px;padding:12px 8px 20px;border-bottom:1px solid #48464a}.sound:last-child{border:0}
+.sound div{flex:1}.sound h3{font-size:23px;padding:12px 0}
+.sound button{display:flex;width:100%;height:86px;align-items:center;justify-content:space-between;font-size:21px;font-weight:600;border-bottom:1px solid #48464a}.sound button:last-child{border:0}
+.sound button i{width:32px;height:32px;border-radius:50%;border:2px solid #8b8884}.sound button[aria-checked=true] i{border:9px solid var(--blue);background:#fff}
+.spin{width:38px;height:38px;border-radius:50%;border:3px solid var(--blue);border-right-color:transparent;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+#detail.paper{background:#f4efd9;color:#3b382f}.note{padding:28px 24px;font-size:20px;line-height:1.7;word-break:keep-all}.note p{margin-bottom:22px}.note h2{font-weight:500;margin-bottom:14px}.note aside{border-left:4px solid #3b382f;background:#fbf6e2;padding:20px 24px;font-size:18px}
+
+#toast{position:absolute;left:50%;bottom:196px;transform:translate(-50%,16px);max-width:600px;width:max-content;background:#f4f1ea;color:#1a191b;border-radius:12px;padding:15px 24px;font-size:19px;font-weight:600;text-align:center;word-break:keep-all;opacity:0;pointer-events:none;transition:.22s;z-index:40}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 공용 그림 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="body" x1="0" x2="1"><stop offset="0" stop-color="#8f9494"/><stop offset=".12" stop-color="#d3d6d3"/><stop offset=".5" stop-color="#e6e8e4"/><stop offset=".88" stop-color="#c9ccc9"/><stop offset="1" stop-color="#858a8a"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17181b"/><stop offset="1" stop-color="#3a3b3f"/></linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c3c40"/><stop offset="1" stop-color="#222225"/></linearGradient>
+    <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#5e6464" stop-opacity=".28"/></linearGradient>
+    <filter id="soft" x="-30%" y="-10%" width="160%" height="125%"><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+  <!-- 위에서 본 차량 -->
+  <symbol id="car-top" viewBox="0 0 200 452">
+    <ellipse cx="100" cy="240" rx="92" ry="206" fill="#000" opacity=".55" filter="url(#soft)"/>
+    <path d="M20 176 5 184q-5 4-3 10l18-3zM180 176l15 8q5 4 3 10l-18-3z" fill="#c3c7c5"/>
+    <path d="M100 12c34 0 56 5 68 20 13 17 17 42 17 76v240c0 42-4 66-13 80-12 10-38 14-72 14s-60-4-72-14c-9-14-13-38-13-80V108c0-34 4-59 17-76 12-15 34-20 68-20z" fill="url(#body)"/>
+    <path d="M100 18c30 0 48 4 58 16-4 34-8 62-14 90-12-5-28-7-44-7s-32 2-44 7c-6-28-10-56-14-90 10-12 28-16 58-16z" fill="url(#hood)"/>
+    <path d="M58 32c-2 34 0 60 6 88M142 32c2 34 0 60-6 88" fill="none" stroke="#8d9392" stroke-width="1.6"/>
+    <path d="M28 34c-7 9-11 22-12 36l8-10c2-10 5-18 10-25zM172 34c7 9 11 22 12 36l-8-10c-2-10-5-18-10-25z" fill="#f8faf7"/>
+    <!-- 앞유리 -->
+    <path d="M100 119c30 0 52 4 66 14-3 26-9 46-17 64-14-5-30-7-49-7s-35 2-49 7c-8-18-14-38-17-64 14-10 36-14 66-14z" fill="url(#glass)"/>
+    <circle cx="70" cy="165" r="14" fill="none" stroke="#5b5b60" stroke-width="3.5"/>
+    <path d="M48 178h48M108 176h46" stroke="#6d6d72" stroke-width="2.5"/>
+    <!-- 옆유리 -->
+    <path d="M29 142c3 22 9 42 18 60-4 60-3 112 0 156-9-6-15-14-18-24-4-60-4-126 0-192zM171 142c-3 22-9 42-18 60 4 60 3 112 0 156 9-6 15-14 18-24 4-60 4-126 0-192z" fill="#222327"/>
+    <path d="M29 234h15M171 234h-15M29 300h15M171 300h-15" stroke="#9ca09e" stroke-width="3"/>
+    <!-- 지붕 -->
+    <path d="M51 199c14-5 30-7 49-7s35 2 49 7c4 60 4 118-1 184-14 3-30 4-48 4s-34-1-48-4c-5-66-5-124-1-184z" fill="#dfe1dd"/>
+    <path d="M51 200c-4 60-4 118 1 182M149 200c4 60 4 118-1 182" fill="none" stroke="#a3a8a6" stroke-width="3"/>
+    <rect x="61" y="213" width="78" height="118" rx="13" fill="url(#roof)" stroke="#111" stroke-width="1.5"/>
+    <path d="M62 272h76" stroke="#151517" stroke-width="2"/>
+    <path d="M97 346h6l-1 17h-4z" fill="#8b908e"/>
+    <!-- 뒷유리와 후미등 -->
+    <path d="M50 390c16 3 32 4 50 4s34-1 50-4l12 30c-18 6-38 8-62 8s-44-2-62-8z" fill="#17171a"/>
+    <path d="M40 386 30 418l-6 4c-3-7-5-17-6-28 8 0 16-3 22-8zM160 386l10 32 6 4c3-7 5-17 6-28-8 0-16-3-22-8z" fill="#c9ccc9"/>
+    <path d="M43 390 34 420l-9 5-3-8 8-4 7-23zM157 390l9 30 9 5 3-8-8-4-7-23z" fill="#f03a35"/>
+    <path d="M38 428q62 14 124 0" fill="none" stroke="#777c7a" stroke-width="2"/>
+  </symbol>
+  <!-- 앞에서 본 차량 -->
+  <symbol id="car-front" viewBox="0 0 160 116">
+    <ellipse cx="80" cy="108" rx="66" ry="6" fill="#000" opacity=".6"/>
+    <path d="M22 88h22v20H27q-5 0-5-6zM116 88h22v14q0 6-5 6h-17z" fill="#0c0c0d"/>
+    <path d="M42 10q38-7 76 0l16 34 8 14q4 8 4 20v14q0 7-8 9l-22 4H44l-22-4q-8-2-8-9V78q0-12 4-20l8-14z" fill="#d9dbd7"/>
+    <path d="M47 14q33-5 66 0l13 28q-46-7-92 0z" fill="#26272b"/>
+    <path d="M25 41 8 37q-5 0-4 6l2 6 17 1zM135 41l17-4q5 0 4 6l-2 6-17 1z" fill="#c1c4c1"/>
+    <path d="M50 57h60l-5 21H55z" fill="#1a1a1c"/>
+    <path d="M57 58v18M64 58v19M71 58v19M89 58v19M96 58v19M103 58v18M53 77l54-20" stroke="#8a8d8b" stroke-width="1.6"/>
+    <circle cx="80" cy="67" r="6.5" fill="#1a1a1c" stroke="#c9ccc9" stroke-width="2"/>
+    <path d="M20 58l25 1 3 12-24-2zM140 58l-25 1-3 12 24-2z" fill="#3b3d41"/>
+    <path d="M22 64h23M36 59v10M138 64h-23M124 59v10" stroke="#fff" stroke-width="2.6"/>
+    <path d="M18 82l22 3 8 14H26zM142 82l-22 3-8 14h22zM54 88h52l4 11H50z" fill="#2a2b2e"/>
+  </symbol>
+  <!-- 실내 좌석 -->
+  <symbol id="cabin" viewBox="0 0 140 140">
+    <circle cx="70" cy="72" r="64" fill="#4a494b"/><circle cx="70" cy="72" r="50" fill="#5b5a5c"/>
+    <path d="M28 26q42-12 84 0l-3 12H31z" fill="#232326"/><circle cx="48" cy="38" r="9" fill="none" stroke="#19191b" stroke-width="3"/>
+    <rect x="66" y="34" width="8" height="42" rx="3" fill="#29292c"/>
+    <g fill="#dcd8c8"><rect x="34" y="50" width="29" height="34" rx="6"/><rect x="77" y="50" width="29" height="34" rx="6"/><rect x="38" y="80" width="21" height="9" rx="4"/><rect x="81" y="80" width="21" height="9" rx="4"/><rect x="34" y="92" width="72" height="30" rx="7"/></g>
+    <path d="M58 93v28M82 93v28M38 64h21M81 64h21" stroke="#aaa694" stroke-width="1.5"/>
+    <circle cx="70" cy="74" r="4" fill="#fff"/>
+  </symbol>
+  <!-- 선 아이콘 -->
+  <symbol id="i-phone-add" viewBox="0 0 34 38"><path class="ln" d="M24 14V6q0-3-3-3H8Q5 3 5 6v25q0 3 3 3h7M11 3v3h7V3"/><circle class="ln" cx="24" cy="26" r="8"/><path class="ln" d="M24 22v8M20 26h8"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path class="ln" d="m6 7 12 10-6 5V2l6 5L6 17"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path class="ln" d="M6 3h3l2 5-2.500 2q2 4 5.500 5.500L16 13l5 2v3q0 3-3 3Q4 20 3 6q0-3 3-3z"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 30 30"><path class="ln" d="M4 12h22v13H4zM8 12l13-7M8 17v4M12 17v4M16 17v4M20 17v4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 28 28"><rect x="10" y="3" width="8" height="14" rx="4" fill="currentColor"/><path class="ln" d="M6 13q0 8 8 8t8-8M14 21v4"/></symbol>
+  <symbol id="i-drive" viewBox="0 0 36 28"><path class="ln" d="M3 20h4M15 20h13q4-1 4-4l-13-3-6-5H6M33 7l-12 1"/><circle class="ln" cx="11" cy="20" r="4"/></symbol>
+  <symbol id="i-seat" viewBox="0 0 34 40"><path fill="currentColor" d="M6 5q4-3 6 1l4 17h10q4 0 4 4l1 9H13q-5 0-6-5L3 10z"/></symbol>
+  <symbol id="i-fan" viewBox="0 0 34 34"><path class="ln" d="M17 16C10 14 8 4 15 4s6 8 2 12zM18 17c2-7 12-9 12-2s-8 6-12 2zM17 18c7 2 9 12 2 12s-6-8-2-12zM16 17C14 24 4 26 4 19s8-6 12-2zM30 4 4 30"/></symbol>
+  <symbol id="i-car" viewBox="0 0 44 36"><path class="ln" stroke-width="2.600" d="M10 14 14 5h16l4 9q5 2 5 7v11h-6v-4H11v4H5V21q0-5 5-7zM10 14h24M10 21h4M30 21h4"/></symbol>
+  <symbol id="i-car-on" viewBox="0 0 44 36"><path fill="currentColor" fill-rule="evenodd" d="M9 13 13 4h18l4 9q5 2 5 7v13h-7v-4H11v4H4V20q0-5 5-7zm4 0h18l-3-6H16zm-4 7v3h6v-3zm20 0v3h6v-3z"/></symbol>
+  <symbol id="i-apps" viewBox="0 0 38 38"><g class="ln" stroke-width="2.800"><circle cx="10" cy="10" r="6"/><circle cx="28" cy="10" r="6"/><circle cx="10" cy="28" r="6"/><path d="M28 21v14M21 28h14"/></g></symbol>
+  <symbol id="i-lane" viewBox="0 0 36 36"><path class="ln" d="M7 5v4M7 14v4M7 23v4M7 31v1M29 5v4M29 27v5M15 26l6-15q1-2 3-1l3 1q2 1 1 3l-6 14q-1 2-3 1l-3-1q-2-1-1-2zM20 15l6 2"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 36 36"><path class="ln" stroke-width="2.600" d="M29 26a14 14 0 1 0-6 4.500M29 31v-5h-5"/><path class="ln" stroke-width="2.600" d="m13 23 5-12 5 12M15 19h6"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 40 30"><path class="ln" d="M4 20v-5l6-2 6-6h11l5 6 4 2v5h-4M12 20h14"/><circle class="ln" cx="9" cy="21" r="3"/><circle class="ln" cx="29" cy="21" r="3"/><path class="ln" d="M16 15h9"/></symbol>
+  <symbol id="i-head" viewBox="0 0 34 40"><path class="ln" d="M20 12q4-1 4 3l-2 13H10q-3 0-3 3v3h14q5 0 6-5l2-13M19 8l6-4M12 8q2-5 7-5M12 4v4h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 28 32"><rect class="ln" x="4" y="13" width="20" height="15" rx="2"/><path class="ln" d="M8 13V9q0-6 6-6t6 6v4M14 19v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 32 32"><path class="ln" d="m13 3-1 4-3 2-4-1-3 5 3 3v0l-3 3 3 5 4-1 3 2 1 4h6l1-4 3-2 4 1 3-5-3-3 3-3-3-5-4 1-3-2-1-4z"/><circle class="ln" cx="16" cy="16" r="4.500"/></symbol>
+  <symbol id="i-info" viewBox="0 0 36 36"><circle class="ln" cx="18" cy="18" r="15"/><path class="ln" stroke-width="3" d="M18 17v9M18 10.500v0"/></symbol>
+  <symbol id="i-tire" viewBox="0 0 36 32"><path class="ln" stroke-width="2.600" d="M10 4q-9 12 0 23h16q9-11 0-23M11 27v3M16 27v3M20 27v3M25 27v3M18 9v8M18 22v0"/></symbol>
+  <symbol id="i-diag" viewBox="0 0 44 38"><path class="ln" d="M23 12H12l-4 8q-4 1-4 6v8h5v-3h24v3h5v-8M9 25h4M27 25h4"/><path class="ln" d="M26 3h13v17H26zM30 8h5M30 12h5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 32"><path class="ln" stroke-width="2.600" d="M17 5 6 16l11 11"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 34 34"><path class="ln" d="M13 5a8 8 0 0 0-9 9 8 8 0 0 0 9 4l12 11q3 1 4-1t0-3L18 13a8 8 0 0 0-3-8l-1 5-4 2-3-3z"/></symbol>
+  <symbol id="i-oil" viewBox="0 0 40 26"><path class="ln" d="M8 11h15l5 3 8-4-9 12H10zM8 13 3 9M14 11V7h6v4M37 17v2"/></symbol>
+</svg>
+
+<div id="device">
+  <div id="screen">
+    <div id="status">
+      <div class="handle"></div><div id="clock"></div>
+      <div class="right">
+        <svg width="22" height="22" viewBox="0 0 24 24"><circle class="ln" cx="12" cy="12" r="10"/><path class="ln" d="m7 11 10-4-4 10-1-5z"/></svg>
+        <svg width="18" height="16" viewBox="0 0 18 16" fill="currentColor"><path d="M0 12h3v4H0zM5 8h3v8H5zM10 4h3v12h-3zM15 0h3v16h-3z"/></svg>
+        <span>LTE</span><span class="bt"><svg width="22" height="22"><use href="#i-bt"/></svg></span><span class="avatar">오</span>
+      </div>
+    </div>
+
+    <!-- 홈 -->
+    <section class="view with-dock" id="home" data-view="home">
+      <button id="map" aria-label="지도 크게 보기 또는 작게 보기">
+        <svg viewBox="0 0 720 710" preserveAspectRatio="xMinYMin slice">
+          <path d="M400 460q160-90 330-120v380H370z" fill="#dfe8df"/>
+          <path d="M560 520l110-70 34 46-110 74zM470 610l80-50 30 42-80 52z" fill="#ebe6cd" stroke="#d3ceb4" stroke-width="2"/>
+          <path d="M480 0q90 60 60 120t-40 100 60 90 80 90" fill="none" stroke="#c4bf9f" stroke-width="3" stroke-dasharray="9 5"/>
+          <path d="M280 0q10 70 50 120 34 60 26 160-20 200-10 430" fill="none" stroke="#fffdf0" stroke-width="22"/>
+          <path d="M346 380Q520 360 730 250M20 640q160-60 330-60" fill="none" stroke="#fffdf0" stroke-width="10"/>
+          <path d="M184-10Q170 260-10 410" fill="none" stroke="#e3c33c" stroke-width="26"/><path d="M184-10Q170 260-10 410" fill="none" stroke="#f7dc5c" stroke-width="20"/>
+          <ellipse cx="171" cy="54" rx="13" ry="10" fill="#3f7fd0"/><text x="171" y="60" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+          <circle cx="400" cy="326" r="11" fill="#fff" stroke="#6b6860" stroke-width="2"/><text x="400" y="358" font-size="17" fill="#57544c" text-anchor="middle">서비스센터</text>
+          <circle cx="516" cy="452" r="11" fill="#ef9a45"/><text x="516" y="484" font-size="17" fill="#57544c" text-anchor="middle">편의점</text>
+          <path d="m352 366 13 32-13-7-13 7z" fill="#1c7fe8" stroke="#fff" stroke-width="2"/>
+        </svg>
+        <span class="map-tools"><svg width="24" height="24" viewBox="0 0 24 24"><circle class="ln" cx="10" cy="10" r="7"/><path class="ln" d="m15 15 6 6"/></svg><svg width="24" height="24"><use href="#i-gear"/></svg></span>
+        <span class="speed">0</span><span class="road">중앙로</span>
+      </button>
+      <div class="cards">
+        <button class="card" data-open="블루투스"><b>기기 연결</b><span>미디어 기기 연결 안 됨</span><em style="background:#ee7f7c"><svg width="15" height="15"><use href="#i-bt"/></svg></em><svg width="34" height="38"><use href="#i-phone-add"/></svg></button>
+        <button class="card" data-open="블루투스"><b>휴대폰 연결</b><span>연결된 기기 없음</span><em style="background:#f39a52"><svg width="15" height="15"><use href="#i-call"/></svg></em><svg width="34" height="38"><use href="#i-phone-add"/></svg></button>
+      </div>
+    </section>
+
+    <!-- 앱 목록 -->
+    <section class="view" id="apps" data-view="apps">
+      <h1>응용 프로그램</h1>
+      <div class="grid scroll" id="app-grid"></div>
+      <div class="app-foot">
+        <button class="wide" data-todo="사용 설명서"><span class="ic" style="background:#3f97e6"><svg width="30" height="30" viewBox="0 0 30 30"><path class="ln" d="M15 7Q9 3 3 6v18q6-3 12 1 6-4 12-1V6q-6-3-12 1zM15 7v18"/></svg></span>사용 설명서</button>
+        <button class="wide" data-ext="앱 스토어"><span class="ic" style="background:#101012;color:#28d3c0"><svg width="30" height="30" viewBox="0 0 30 30"><path class="ln" d="M5 10h20v16H5zM10 10V7q0-4 5-4t5 4v3M11 15h8M15 15v7"/></svg></span>더 많은 앱 받기</button>
+      </div>
+    </section>
+
+    <!-- 차량 패널 -->
+    <section class="view" id="vehicle" data-view="vehicle" style="top:32px">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="quick">퀵 컨트롤</button><button role="tab" data-tab="settings">설정</button><button role="tab" data-tab="state">상태</button>
+      </div>
+      <div class="pane" data-pane="quick">
+        <label class="bright"><svg width="38" height="38" viewBox="0 0 38 38"><circle class="ln" cx="19" cy="19" r="7"/><path class="ln" stroke-width="2.500" d="M19 3v5M19 30v5M3 19h5M30 19h5M8 8l3 3M27 27l3 3M30 8l-3 3M11 27l-3 3"/></svg><i></i><input id="bright" type="range" min="0" max="100" value="46" aria-label="화면 밝기"></label>
+        <svg class="quick-car" viewBox="0 0 200 452"><use href="#car-top"/></svg>
+        <button class="qk" style="left:70px;top:272px" aria-pressed="true" aria-disabled="true"><span class="ic"><svg width="40" height="40"><use href="#i-lane"/></svg></span>차선유지 보조</button>
+        <button class="qk" style="left:70px;top:400px" data-q="startstop" aria-pressed="true"><span class="ic"><svg width="42" height="42"><use href="#i-stop"/></svg></span>Start/Stop</button>
+        <button class="qk" style="right:84px;top:272px" data-q="alarm" aria-pressed="false"><span class="ic"><svg width="44" height="34"><use href="#i-alarm"/></svg></span>알람 줄이기</button>
+        <button class="qk" style="right:84px;top:400px" aria-pressed="false" aria-disabled="true"><span class="ic"><svg width="36" height="42"><use href="#i-head"/></svg></span>헤드레스트 접기</button>
+      </div>
+      <div class="pane" data-pane="settings">
+        <div class="tiles">
+          <button class="tile big" data-open="주행"><span class="art"><svg width="92" height="118" viewBox="0 0 200 256" style="align-self:end"><use href="#car-top" width="200" height="452"/></svg></span><span class="cap"><b>주행</b><small>지원, 역학, 안전 보조</small></span></button>
+          <button class="tile big" data-open="컨트롤"><span class="art"><svg width="152" height="110"><use href="#car-front"/></svg></span><span class="cap"><b>컨트롤</b><small>조명, 잠금, 운전자 조정</small></span></button>
+          <button class="tile big" data-open="사운드"><span class="art"><svg width="118" height="118"><use href="#cabin"/></svg></span><span class="cap"><b>사운드</b><small>톤, 볼륨</small></span></button>
+          <button class="tile big" data-open="연결"><span class="art"><svg width="104" height="34" viewBox="0 0 104 34"><use href="#i-bt" x="2" y="5" width="24" height="24"/><path d="M50 29 34 13q16-13 32 0z" fill="currentColor"/><path d="M76 22h4v7h-4zM83 17h4v12h-4zM90 11h4v18h-4zM97 5h4v24h-4z" fill="currentColor"/></svg></span><span class="cap"><b>연결</b><small>Bluetooth, Wi-Fi</small></span></button>
+          <button class="tile" data-open="프로필"><span class="art"><span class="avatar" style="width:92px;height:92px"></span></span><span class="cap"><b>프로필</b><small>프로필 전환, 키,<br>Volvo Cars 앱</small></span></button>
+          <button class="tile" data-open="개인정보 보호"><span class="art"><span class="sq"><svg width="28" height="32"><use href="#i-lock"/></svg></span></span><span class="cap"><b>개인정보 보호</b><small>데이터 및 위치 공유</small></span></button>
+          <button class="tile" data-open="시스템"><span class="art"><span class="sq"><svg width="32" height="32"><use href="#i-gear"/></svg></span></span><span class="cap"><b>시스템</b><small>소프트웨어 업데이트, 언어, 단위</small></span></button>
+        </div>
+      </div>
+      <div class="pane" data-pane="state">
+        <div class="state-msg"><svg width="38" height="38"><use href="#i-info"/></svg>업데이트가 없습니다</div>
+        <svg class="state-car" viewBox="0 0 200 452"><use href="#car-top"/></svg>
+        <div class="state-foot">
+          <button class="wide" data-go="tire"><svg width="36" height="32"><use href="#i-tire"/></svg>타이어 공기압</button>
+          <button class="wide" data-go="diag"><svg width="44" height="38"><use href="#i-diag"/></svg>진단</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 상태 > 타이어 공기압 -->
+    <section class="view" data-view="tire">
+      <div class="head"><button data-back aria-label="뒤로"><svg width="24" height="32"><use href="#i-back"/></svg></button>타이어 압력</div>
+      <div class="tire-msg"><svg width="40" height="30"><use href="#i-alarm"/></svg>주행을 시작하여 상태를 업데이트하십시오</div>
+      <svg width="40" height="190" viewBox="0 0 40 190" style="margin:30px auto 0"><path class="ln" stroke-width="3" d="M20 186V6M9 18 20 5l11 13"/></svg>
+      <button class="tire-btn" aria-disabled="true" id="tire-btn">공기압 업데이트</button>
+      <p class="tire-note"><span>Volvo 권장</span> 타이어 공기압을 확인하십시오</p>
+    </section>
+
+    <!-- 상태 > 진단 (수치는 예시) -->
+    <section class="view" data-view="diag">
+      <div class="head"><button data-back aria-label="뒤로"><svg width="24" height="32"><use href="#i-back"/></svg></button>진단</div>
+      <div class="row"><svg width="34" height="34"><use href="#i-wrench"/></svg><div><b>서비스 시기</b><small>300일 또는 12,000 km</small></div></div>
+      <div class="row" style="border:0;padding-bottom:16px"><svg width="40" height="28"><use href="#i-oil"/></svg><div><b>오일</b><small>이용 가능한 값 없음</small></div></div>
+      <div style="margin:0 28px;height:7px;border-radius:4px;background:#5b595c"></div>
+      <div style="display:flex;justify-content:space-between;padding:9px 82px;font-size:16px;font-weight:600"><span>최소</span><span>최대</span></div>
+    </section>
+
+    <!-- 앱 화면 (내용은 아래 APP) -->
+    <section class="view with-dock" id="app" data-view="app"></section>
+
+    <!-- 설정 세부 메뉴 (내용은 아래 SCREENS) -->
+    <section class="view" id="detail" data-view="detail">
+      <div class="head"><button id="d-back" aria-label="뒤로"></button><span id="d-title"></span><span id="d-right"></span></div>
+      <div class="scroll" id="d-body"></div>
+    </section>
+
+    <div id="dock">
+      <div class="media"><button data-app="라디오" aria-label="라디오 열기"><span class="cover" style="display:block"></span></button><button data-r="play" aria-label="재생 또는 일시정지"></button></div>
+      <button class="idle" style="left:76px" data-app="라디오"><span class="ic" style="background:#c9c8ac"><svg width="30" height="30"><use href="#i-radio"/></svg></span>라디오</button>
+      <button class="idle" style="left:200px" data-app="전화"><span class="ic" style="background:#f39a52"><svg width="28" height="28"><use href="#i-call"/></svg></span>전화</button>
+      <button style="left:352px" data-ext="음성 어시스턴트"><span class="ic" style="background:#10b4e8"><svg width="30" height="30"><use href="#i-mic"/></svg></span>어시스턴트</button>
+      <button style="left:636px" data-todo="주행 모드"><span class="ic" style="background:#343336"><svg width="38" height="30"><use href="#i-drive"/></svg></span>주행 모드</button>
+    </div>
+
+    <div id="climate">
+      <button id="btn-apps" style="left:30px;width:92px" aria-label="앱 목록"><svg width="38" height="38"><use href="#i-apps"/></svg></button>
+      <button class="seat" style="left:188px" data-climate aria-label="운전석 열선"><svg width="32" height="38"><use href="#i-seat"/><circle cx="25" cy="9" r="7" fill="currentColor"/></svg></button>
+      <button class="temp" style="left:208px;width:110px" data-climate aria-label="운전석 온도 27도">27</button>
+      <button class="fan" data-climate><svg width="34" height="34"><use href="#i-fan"/></svg>공기 재순환</button>
+      <button class="temp" style="left:386px;width:110px" data-climate aria-label="동승석 온도 27도">27</button>
+      <button class="seat" style="left:470px" data-climate aria-label="동승석 열선"><svg width="32" height="38" style="transform:scaleX(-1)"><use href="#i-seat"/></svg></button>
+      <button id="btn-car" style="left:590px;width:92px" aria-label="차량 설정"><svg width="42" height="36"><use href="#i-car"/></svg></button>
+    </div>
+    <div id="toast" role="status"></div>
+    <div id="dim"></div>
+  </div>
+  <button id="home-key" aria-label="홈 화면으로"><i></i></button>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// ---- 앱 목록: [이름, 배경색, 글자 또는 아이콘, 글자색, 외부 앱 여부]
+const APPS = [
+  ['블루투스 플레이어', '#ee7f7c', '#i-bt'], ['라디오', '#c9c8ac', '#i-radio'], ['전화', '#f39a52', '#i-call'], ['NUGU Auto', '#16a9e0', 'N'],
+  ['TMAP AUTO', '#17171a', 'T', '#c86bff', 1], ['FLO', '#2447e8', 'F', '#fff', 1], ['Android Auto', '#f1efe6', 'A', '#2b8ff0', 1], ['Apple CarPlay', '#55c81e', '▶', '#fff', 1],
+  ['설정', '#58606a', '#i-car'], ['안전안내 문자', '#2fc09a', '!'], ['여정', '#46bd98', '↝'], ['Youtube', '#f6f2ea', '▶', '#f01818', 1],
+  ['NAVER', '#22c13a', 'N', '#fff', 1], ['m-link AUTO', '#e4dfc8', 'm', '#55513f', 1], ['Melon', '#17171a', '●', '#3ddc2e', 1], ['Whale Browser', '#f6f2ea', 'W', '#1b8fe6', 1],
+];
+const APPV = ['블루투스 플레이어', '라디오', '전화', 'NUGU Auto'];
+$('#app-grid').innerHTML = APPS.map(([n, bg, ic, fg = '#fff', ext]) =>
+  `<button class="app" ${n === '설정' ? 'data-settings' : APPV.includes(n) ? `data-app="${n}"` : `data-${ext ? 'ext' : 'todo'}="${n}"`}><span class="ic" style="background:${bg};color:${fg}${n === '안전안내 문자' ? ';border-radius:12px' : ''}">${ic[0] === '#' ? `<svg width="38" height="38"><use href="${ic}"/></svg>` : ic}</span>${n}</button>`).join('');
+
+// ==== 세부 메뉴 ====
+// 항목: {h}제목  {g:[]}카드 묶음  {n,d,ic}줄 + to(이동) tg(스위치) seg(선택) sl(슬라이더) btn(버튼) go(›만 표시) off(비활성)
+const P = { // 24x24 선 아이콘
+  tune: 'M3 6h10M17 6h4M3 12h3M10 12h11M3 18h10M17 18h4M15 4v4M8 10v4M15 16v4', vol: 'M4 9v6h4l5 4V5L8 9zM16 9q2 3 0 6M19 6q4 6 0 12',
+  music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3q3 0 3 3zM20 16a3 3 0 1 1-3-3q3 0 3 3z', ring: 'M6 4h3l1 4-2 2q2 4 5 5l2-2 4 1v3q0 2-2 2Q5 18 4 6q0-2 2-2zM15 4v4M19 3v5',
+  talk: 'M9 4q5 0 5 5 0 3-3 5v6M4 8v5M18 7q3 4 0 8', nav: 'M3 11 21 3l-7 18-3-8z', bell: 'M5 17q2-2 2-8a5 5 0 0 1 10 0q0 6 2 8zM10 20h4',
+  lang: 'M3 6h10M8 4v2M11 6q-2 6-8 8M5 9q3 4 6 5M12 20l4-10 4 10M13 17h6', key: 'M5 6h14v12H5zM10 15l2-6 2 6', plus: 'M12 4v16M4 12h16', grid: 'M5 5h2v2H5zM11 5h2v2h-2zM17 5h2v2h-2zM5 11h2v2H5zM11 11h2v2h-2zM17 11h2v2h-2zM5 17h2v2H5zM11 17h2v2h-2zM17 17h2v2h-2z',
+  drive: 'M2 15h2M10 15h9q3-1 3-3l-9-2-4-4H4M7 12a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', safe: 'M9 6h6v12H9zM9 10h6M5 5q-3 3 0 6M19 5q3 3 0 6M5 14q-3 3 0 5M19 14q3 3 0 5', car: 'M3 14v-3l4-1 3-4h6l3 4 3 1v3h-3M9 14h6M6 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  light: 'M12 5q9 0 9 7t-9 7zM9 6H3M9 10H3M9 14H3M9 18H3', lock: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3', mirror: 'M4 13q0-7 9-7 7 0 7 5v5q-1 2-8 2-8 0-8-5zM18 17v4h3', stop: 'M20 17a9 9 0 1 0-4 3M20 21v-4h-4M9 15l3-7 3 7M10 13h4',
+  pin: 'M12 21q-7-8-7-12a7 7 0 0 1 14 0q0 4-7 12zM12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', cam: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', mic: 'M9 4h6v9H9zM6 11q0 6 6 6t6-6M12 17v4', sms: 'M4 4h16v12H9l-5 4zM8 10h1M12 10h1M16 10h1', near: 'M12 3l9 9-9 9-9-9zM12 9l3 3-3 3-3-3z', pic: 'M7 4h14v13H7zM3 8v13h14M9 14l3-4 3 4 2-2 2 2', contact: 'M4 6h16v13H4zM7 3h10M12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 17q4-4 8 0',
+  warn: 'M12 4 2 20h20zM12 10v5M12 17.500v0', news: 'M4 6h13v14H6q-2 0-2-2zM17 9h3v9q0 2-2 2M7 10h7M7 13h7M7 16h4', wave: 'M12 11v2M8 8q-3 4 0 8M16 8q3 4 0 8M5 5q-5 7 0 14M19 5q5 7 0 14', star: 'M12 3l2.800 6 6.200.600-4.700 4.200 1.400 6.200-5.700-3.300L6.300 20l1.400-6.200L3 9.600 9.200 9z', play: 'M7 4l13 8-13 8z', pause: 'M8 5v14M16 5v14', prev: 'M19 5v14L8 12zM5 5v14', next: 'M5 5v14l11-7zM19 5v14', help: 'M3 4h18v14h-6l-3 3-3-3H3zM10 9q2-3 4 0 0 2-2 3M12 15v0', cloud: 'M7 19h10a4 4 0 0 0 0-8 5 5 0 0 0-10-1 4.500 4.500 0 0 0 0 9zM15 5l1-2M20 7l2-1', redo: 'M19 8a8 8 0 1 0 1 6M20 4v5h-5',
+  edit: 'M12 5H4v15h15v-8M9 15l1-4 9-9 3 3-9 9z', folder: 'M3 6h6l2 2h10v11H3z', sys: 'M6 3h12v18H6zM12 8v7M9 12l3 3 3-3', cc: 'M4 5h16v11H4zM10 8l4 2.500-4 2.500zM15 19h6', sig: 'M4 20v-4M9 20v-7M14 20V9M19 20V4M4 4l1 2 2 0-1 2',
+};
+const svg = (n, s = 32) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path class="ln" stroke-width="1.700" d="${P[n]}"/></svg>`;
+
+const S = { // 설정값 (화면을 새로 열어도 유지, 새로고침하면 초기화)
+  startstop: true, lane: true, alarm: false, welcome: true, autotime: true, autozone: true, h24: true, bt: false, wifi: true, inbright: 46,
+  sound: '스튜디오', focus: '모두', stage: '서라운드', priv: { a: false, b: true, c: false, d: false },
+};
+const today = () => new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+const DEMO = '체험용 화면이라 실제로 실행되지 않습니다';
+
+const EXTRA = { '메시지': ['#a4d65e', 'M'], '버그 보고': ['#e8d43c', 'B'], '사용 설명서': ['#3f97e6', '?'], '프로필 설정': ['#e9f2fa', 'P', '#2b8ff0'], '홈 화면': ['#f1ead2', '⌂', '#77705a'], 'TMAP STORE': ['#17171a', 'T', '#28d3c0'], 'Volvo Cars': ['#efe9d6', '○', '#66604f'] };
+const appIcon = n => {
+  const [bg, ic, fg = '#fff'] = EXTRA[n] || (APPS.find(a => a[0] === n) || [n, '#58606a', n[0]]).slice(1);
+  return `<span class="ic mini" style="background:${bg};color:${fg}">${ic[0] === '#' ? `<svg width="20" height="20"><use href="${ic}"/></svg>` : ic}</span>`;
+};
+const app = (n, d, o = {}) => ({ n, d, app: 1, go: 1, ...o });
+
+const SCREENS = {
+  주행: { items: [
+    { h: '운전자 지원 시스템' },
+    { g: [{ n: 'Pilot Assist 기본 설정', d: '스티어링 휠에서 ▶를 눌러 어댑티브 크루즈 컨트롤과 Pilot Assist를 전환합니다', tg: 'pilot', on: 1, off: 1 }] },
+    { h: '주행 역학', hi: 'drive' },
+    { g: [
+      { n: '주행 모드', d: '모든 종류의 일상 주행 시 효율성을 위해 가속, 주행 역학 및 스티어링이 최적화됩니다', seg: ['Standard', 'Off-road'], k: 'mode', wide: 1 },
+      { n: '스티어링 감도', seg: ['부드러움', '단단함'], k: 'steer' }, { n: '서스펜션 감도', seg: ['부드러움', '단단함'], k: 'susp' },
+      { n: '쉬운 승하차를 위한 에어 서스펜션 컨트롤', tg: 'airsusp' },
+      { n: 'Start/Stop', d: '정지 시 일시적으로 엔진을 끕니다. 새로 주행할 때마다 켜짐으로 재설정됩니다.', ic: 'stop', tg: 'startstop' }] },
+    { h: '안전 어시스트', hi: 'safe' },
+    { g: [{ n: '차선유지 보조 시스템', d: '갑작스런 차선 이탈을 방지하도록 도와줍니다', tg: 'lane', off: 1 }, { n: '주행 준비 알림', d: '전방 차량이 주행을 시작한 후 알림을 제공합니다', tg: 'ready', on: 1, off: 1 }] }] },
+
+  컨트롤: { items: [
+    { h: '차량 모드', hi: 'car' },
+    { g: [{ n: '잭 모드', d: '차량을 올리기 전에 켜세요. 오토 레벨링 비활성화, 주행을 시작하면 자동으로 꺼집니다.', tg: 'jack' }] },
+    { h: '조명 및 디스플레이', hi: 'light' },
+    { g: [{ n: '내부 밝기', sl: 'inbright', wide: 1 }, { n: '내부 조명 감도', seg: ['끄기', '낮음', '높음'], k: 'ambient', def: '높음', wide: 1 }, { n: '모두 보기', to: '조명 및 디스플레이' }] },
+    { h: '잠금', hi: 'lock' },
+    { g: [{ n: '알람 감도 낮추기', d: '페리 또는 다른 교통수단 이용 시', tg: 'alarm' }, { n: '웰컴 라이트', tg: 'welcome' }, { n: '모두 보기', to: '잠금' }] },
+    { h: '미러 및 와이퍼', hi: 'mirror' },
+    { g: [{ n: '와이퍼 서비스 위치', tg: 'wiper' }, { n: '리어뷰 미러 자동 밝기 조절', tg: 'rearmirror', on: 1 }, { n: '후진 시 외부 미러 기울이기', tg: 'tilt', on: 1 }] },
+    { h: '더 보기' },
+    { g: [{ n: '무선 장치 충전', tg: 'charge', on: 1 }, { n: '리어 헤드레스트', btn: '접기', off: 1 }, { n: '동승석 시트 조정', tg: 'pseat' }] }] },
+  '조명 및 디스플레이': { items: [
+    { h: '내부 조명' }, { g: [{ n: '내부 밝기', sl: 'inbright', wide: 1 }, { n: '내부 조명 감도', seg: ['끄기', '낮음', '높음'], k: 'ambient', def: '높음', wide: 1 }] },
+    { h: '디스플레이' },
+    { g: [{ n: '계기판 트립 정보', seg: ['없음', '자동', '수동'], k: 'trip', def: '자동', wide: 1 }, { n: '헤드업 디스플레이', tg: 'hud', on: 1 }, { n: '헤드업 디스플레이의 위치 및 밝기', btn: '조정', off: 1 }, { n: '헤드업 디스플레이 회전', btn: '조정', off: 1 }] }] },
+  잠금: { items: [
+    { g: [{ n: '문 잠금 해제', seg: ['하나만', '모두'], k: 'unlock', def: '모두' }, { n: '주행 시 자동 잠금', tg: 'autolock', on: 1 }, { n: '알람 감도 낮추기', d: '페리 또는 다른 교통수단 이용 시', tg: 'alarm' }] },
+    { h: '잠금 및 잠금 해제 반응' },
+    { g: [{ n: '웰컴 라이트', tg: 'welcome' }, { n: '방향 지시등 점멸', tg: 'blink', on: 1 }, { n: '자동 접이식 미러', tg: 'fold', on: 1 }, { n: '선루프 커튼 자동 닫기', d: '외부가 더우면 커튼이 잠긴 후 15분 후에 닫힙니다.', tg: 'curtain', on: 1 }] }] },
+
+  사운드: { live: 1, items: () => [
+    { g: [{ seg: ['스튜디오', '스테이지'], k: 'sound', wide: 1 },
+      { html: soundBox() }, ...(S.sound === '스테이지' ? [{ n: '강도', sl: 'stgpow', def: 100, mid: 1 }, { n: '임장감', sl: 'stgdepth', def: 62, mid: 1 }] : [])] },
+    { g: [{ n: '톤 및 이퀄라이저', ic: 'tune', to: '톤 및 이퀄라이저' }, { n: '볼륨', ic: 'vol', to: '볼륨' }] }] },
+  '톤 및 이퀄라이저': { items: [{ g: ['고음', '저음', '서브우퍼'].map(n => ({ n, sl: 'tone' + n, def: 100, mid: 1 })) }, { g: [{ n: '이퀄라이저', tg: 'eq' }] }] },
+  볼륨: { items: [['미디어', 'music', 28], ['벨소리', 'ring', 52], ['통화', 'ring', 44], ['어시스턴트', 'talk', 34], ['내비게이션', 'nav', 21], ['알림', 'bell', 52]].map(([n, ic, def]) => ({ n, ic, sl: 'vol' + n, def })) },
+
+  연결: { items: [{ n: '블루투스', to: '블루투스' }, { n: 'Wi-Fi', to: 'Wi-Fi' }, { h: '서비스' }, { n: 'Connect Plus', ic: 'sig', go: 1 }] },
+  블루투스: { live: 1, head: 'bt', items: () => S.bt ? [
+    { h: '저장된 기기' }, { g: ['내 휴대폰', '가족 휴대폰'].map(n => ({ n, d: '연결 해제됨', html2: `<button class="devs" data-say="${DEMO}" aria-label="${n} 연결">${[['i-call'], ['music', 1], ['i-bt']].map(([i, p]) => p ? svg(i, 28) : `<svg width="28" height="28"><use href="#${i}"/></svg>`).join('')}</button>` })) },
+    { h: '확인된 기기', hd: 'Volvo XC60(으)로 표시' }] : [{ empty: '블루투스 꺼짐', d: '저장된 기기를 확인 또는 추가하려면 블루투스를 켜십시오' }] },
+  'Wi-Fi': { live: 1, head: 'wifi', items: () => S.wifi ? [{ h: '저장된 네트워크' }, { h: '이용 가능한 네트워크', hd: '주차 시에만 새 네트워크에 연결 가능' }, ...['Service-Center', 'Guest-WiFi', 'Home-5G', 'Office-2F'].map(n => ({ n, wf: 1, say: DEMO }))] : [{ empty: 'Wi-Fi 꺼짐', d: '네트워크를 보려면 Wi-Fi를 켜십시오' }] },
+
+  프로필: { t: '프로필 설정', items: [
+    { html: `<div class="people"><button data-say="현재 사용 중인 프로필입니다"><span class="avatar">오</span><b>오너</b></button><button data-say="${DEMO}"><span class="avatar gray"><svg width="28" height="28" viewBox="0 0 24 24"><path class="ln" d="M12 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM6 20v-5h12v5z"/></svg></span>게스트</button><button data-say="${DEMO}"><span class="avatar gray">${svg('plus', 28)}</span>추가하기</button></div>` },
+    { g: [{ n: '프로필이 거의 완료되었습니다', d: '설정 완료', btn: '시작', blue: 1, say: DEMO }] },
+    { g: [{ n: '오너', d: '프로필 이름 편집', say: DEMO, html2: svg('edit', 36) }, { n: 'Volvo Cars 앱', d: '커넥티드 서비스를 사용하려면 차량 소유자로 등록하세요', to: 'Volvo Cars 앱' }, { n: '차량 키', d: '키 연결 및 관리', to: '차량 키' }, { n: '프로필 잠금', d: '프로필 접속 제한', to: '잠금 유형 선택' }, { n: '계정', d: '연결된 계정', go: 1 }, { n: '다른 프로필 관리', to: '다른 프로필 관리' }] }] },
+  'Volvo Cars 앱': { close: 1, items: [{ html: `<div class="owner"><h2>소유자로 등록</h2><div class="pic"><svg width="120" height="84" viewBox="0 0 120 84"><g class="ln"><path d="M12 8v62q0 6 6 6h18q6 0 6-6V8M62 8v62q0 6 6 6h18q6 0 6-6V8M20 24q6-8 12 0-2 8-12 6M70 24q6-8 12 0-2 8-12 6"/></g></svg><svg width="100" height="226" viewBox="0 0 200 452"><use href="#car-top"/></svg></div><p>시작하려면 두 개의 키를 스캔해야 합니다. 그런 다음 Volvo ID를 사용하여 Volvo Cars 앱에 연결할 수 있습니다.</p><button class="cta blue" data-say="${DEMO}">키 스캔</button></div>` }] },
+  '차량 키': { items: [{ h: '차량 키' }, { g: [{ n: '연결된 키 없음', d: '차량에 탑승할 때 키를 연결하여 귀하의 설정을 불러오십시오' }, { html: `<button class="full" data-say="${DEMO}">키를 이 프로필에 연결</button>` }] }, { h: '제한된 키' }, { g: [{ n: '케어 키', d: '공유 키에 대한 제한 설정', to: '케어 키' }] }] },
+  '케어 키': { items: [{ h: '제한' }, { g: [{ n: '속도 제한', tg: 'speed' }] }] },
+  '잠금 유형 선택': { items: [{ n: '없음', d: '현재 프로필 잠금', go: 1, say: '현재 선택된 잠금 유형입니다' }, { n: '패턴', go: 1 }, { n: 'PIN', go: 1 }] },
+  '다른 프로필 관리': { items: [{ empty: '관리할 프로필 없음', d: '추가된 프로필이 여기에 표시됩니다' }] },
+
+  '개인정보 보호': { items: [{ n: 'Volvo 개인정보 보호 설정', d: '차량 개인정보 보호 설정 제어', to: 'Volvo 개인정보 보호 설정' }, { n: '마이크', d: '앱의 마이크 액세스 권한 제어', to: '마이크' }, { n: '위치', d: '위치에 대한 앱 액세스 제어', to: '위치' }, { n: '앱 권한', d: '내 데이터에 대한 앱 액세스 권한 제어', to: '앱 권한' }, { n: '인포테인먼트 시스템 데이터', d: '차량에 저장된 활동 및 정보 관리', to: '인포테인먼트 시스템 데이터' }] },
+  'Volvo 개인정보 보호 설정': { live: 1, items: () => [
+    { html: '<div class="intro"><h2>개인정보 보호 설정</h2><p>저희 <em>개인정보 보호정책</em>에서 귀하의 정보 처리 방법에 대해 알아보십시오</p></div>' },
+    { n: '모든 옵션 활성화', tg: 'priv.all' },
+    ...[['a', '차량 데이터 분석', '이 기능은 제어장치에서 차량 상태 및 진단과 같은 분석 데이터를 수집합니다.'], ['b', '무선 소프트웨어 업데이트', '차량 소프트웨어를 유지 관리하고 필요한 소프트웨어 업데이트를 직접 제공할 수 있도록 회사는 정보를 처리합니다.'], ['c', '트립스 (구 드라이빙 저널)', '모든 여행을 자동으로 기록합니다.'], ['d', '능동형 안전 정보 기록장치(ASDR)', '교통 사고 또는 충돌과 유사한 상황과 관련된 정보를 기록합니다.']].map(([k, n, d]) => ({ g: [{ n, tg: 'priv.' + k }, { html: `<p class="long">${d}</p>` }] }))] },
+  마이크: { items: [{ n: '마이크 사용', d: '모든 앱이 마이크에 액세스하도록 허용', tg: 'mic', on: 1 }, { h: '최근 액세스함' }, { n: '최근에 사용한 앱 없음' }, { n: '마이크 권한 관리', d: '앱 2/5개에 액세스 권한이 있음', go: 1 }] },
+  위치: { items: [{ n: '위치 정보 사용', d: '지정한 앱에서 자동차 위치 정보를 사용합니다.', tg: 'loc', on: 1 }, { n: '앱 수준 권한', d: '개별 앱 권한 관리', go: 1 }, { h: '최근 액세스함' }, app('TMAP AUTO', '0분 전'), app('m-link AUTO', '2분 전'), { n: '모두 보기', ic: 'grid', to: '최근 액세스함' }, { html: '<p class="long small">자동차 제조업체에서 사용자의 자동차 위치 정보에 계속 액세스할 수도 있습니다. 자세한 내용은 자동차 제조업체의 정책을 검토하세요.</p>' }] },
+  '최근 액세스함': { right: '시스템 표시', items: [app('TMAP AUTO', '0분 전'), app('m-link AUTO', '2분 전'), app('NUGU Auto', '3분 전')] },
+  '앱 권한': { items: [{ n: '개인 정보 대시보드', d: '최근에 권한을 사용한 앱 보기', to: '개인 정보 대시보드' }, { n: '권한 관리자', d: '캘린더, 통화 기록 등에 대한 데이터 액세스 관리', go: 1 }, { h: '최근 권한 결정' }, { n: '최근 권한 결정 없음' }] },
+  '개인 정보 대시보드': { right: '시스템 표시', items: [['위치', 'pin', 3], ['카메라', 'cam'], ['마이크', 'mic'], ['SMS', 'sms'], ['근처 기기', 'near', 3], ['사진 및 동영상', 'pic'], ['알림', 'bell'], ['연락처', 'contact', 1]].map(([n, ic, c]) => c ? { n, ic, d: `앱 ${c}개에서 사용`, go: 1 } : { n, ic, d: '지난 24시간 이내에 사용하지 않음', off: 1 }) },
+  '인포테인먼트 시스템 데이터': { items: [{ n: '프로필 삭제', d: '인포테인먼트 시스템에서 프로필과 계정을 삭제', go: 1 }, { n: '모든 데이터 삭제(초기화)', d: '인포테인먼트 시스템에서 모든 데이터와 프로필 삭제', to: '모든 데이터 삭제(공장 초기화)' }] },
+
+  시스템: { items: () => [{ h: '일반' }, { n: '언어 및 입력', d: '한국어(대한민국)', to: '언어 및 입력' }, { n: '날짜 및 시간', d: `${today()}, ${S.h24 ? 24 : 12}시간 시계`, to: '날짜 및 시간' }, { n: '단위', to: '단위' }, { n: '애플리케이션', d: '앱 권한', to: '애플리케이션' }, { n: '알림', d: '애플리케이션 알림', to: '알림' },
+    { h: '시스템 정보' }, { n: '정보', d: 'Android 13', to: '정보' }, { n: '접근성', d: '자막 환경설정', to: '접근성' }, { n: '소프트웨어 업데이트', d: '5.2.16', to: '소프트웨어 업데이트' }, { n: '저장용량', d: '시스템, 앱, 파일 및 미디어', to: '저장용량' }, { n: '초기화 옵션', d: '네트워크, 앱, 기기 재설정', to: '재설정 옵션' }, { n: '법률 정보', d: '천천히 읽어보십시오', to: '법률 정보' }, { n: '로컬 시스템 업데이트', go: 1 }, { n: 'Android Auto', go: 1 }] },
+  '언어 및 입력': { items: [{ n: '언어', d: '한국어(대한민국)', ic: 'lang', to: '언어' }, { n: '자동완성 서비스', d: '없음', pad: 1 }, { n: '키보드', d: '키보드(IME)', pad: 1, to: '키보드' }] },
+  언어: { items: [{ h: '추천' }, { n: '한국어(대한민국)', say: '현재 사용 중인 언어입니다' }, { h: '모든 언어' }, { n: 'English', say: DEMO }] },
+  키보드: { items: [{ n: '키보드(IME)', d: '한국어(대한민국)', ic: 'key', go: 1 }, { n: '키보드 관리', ic: 'plus', go: 1 }] },
+  '날짜 및 시간': { live: 1, items: () => [{ n: '자동으로 시간 설정', tg: 'autotime' }, { n: '자동으로 시간대 설정', tg: 'autozone' }, { n: '날짜 설정', d: today(), go: 1, off: S.autotime }, { n: '시간 설정', d: clock(), go: 1, off: S.autotime }, { n: '시간대 선택', d: 'GMT+09:00 한국 표준시', go: 1, off: S.autozone }, { n: '24시간 형식 사용', d: '13:00', tg: 'h24' }] },
+  단위: { items: [{ g: [{ n: '거리 및 부피', seg: ['미터법', '영국 단위', '미국 단위'], k: 'udist', wide: 1 }, { n: '연료 소비량', seg: ['l/100 km', 'km/l'], k: 'ufuel', def: 'km/l', wide: 1 }, { n: '속도', seg: ['km/h', 'mph'], k: 'uspeed', wide: 1 }, { n: '온도', seg: ['°C', '°F'], k: 'utemp', wide: 1 }] }] },
+  애플리케이션: { items: [{ h: '최근에 연 앱' }, app('설정', '방금 전'), app('NUGU Auto', '2분 전'), app('전화', '2분 전'), { n: '모든 앱 보기', d: '앱 25개 모두 보기', to: '앱 정보' }, { n: '권한 관리자', d: '내 데이터에 대한 앱 액세스 권한 제어', go: 1 }, { n: '기본 앱', d: '어시스턴트용 기본 앱', go: 1 }, { n: '사용하지 않는 앱', d: '사용하지 않는 앱 0개', go: 1 }, { n: '성능에 영향을 주는 앱', go: 1 }] },
+  '앱 정보': { items: [{ n: '시스템 앱 숨기기', tg: 'hidesys', on: 1 }, ...'라디오 2.30MB|메시지 1.58MB|버그 보고 9.54MB|사용 설명서 235MB|설정 2.24MB|안전안내 문자 5.68MB|여정 24.18MB|전화 4.92MB|프로필 설정 7.54MB|홈 화면 3.01MB|Android Auto 5.06MB|Apple CarPlay 1.29MB|FLO 165MB|m-link AUTO 299MB|Melon 20.31MB|NAVER 17.72MB|NUGU Auto 82.31MB|TMAP AUTO 218MB|TMAP STORE 0.92GB|Volvo Cars 16.71MB|Whale Browser 458MB|Youtube 17.73MB'.split('|').map(s => app(s.slice(0, s.lastIndexOf(' ')), s.slice(s.lastIndexOf(' ') + 1)))] },
+  알림: { items: [{ h: '최근에 보냄' }, ...[['m-link AUTO', '1시간 전'], ['메시지', '어제'], ['Volvo Cars', '어제']].map(([n, d]) => ({ n, d, app: 1, tg: 'n_' + n, on: 1 })), { h: '모든 앱' }, ...'라디오0|메시지1|버그 보고1|설정1|안전안내 문자0|여정0|전화1|프로필 설정1|홈 화면0|Android Auto1|Apple CarPlay1|FLO0|m-link AUTO1|Melon0|NAVER0|NUGU Auto1'.split('|').map(s => ({ n: s.slice(0, -1), app: 1, tg: 'n_' + s.slice(0, -1), on: +s.slice(-1) }))] },
+  정보: { items: [{ n: '모델 및 하드웨어', d: '모델: Volvo', go: 1 }, { n: 'Android 버전', d: 'Android 13', go: 1, off: 1 }, { n: 'Android 보안 패치 수준', d: '2026년 5월 1일', go: 1, off: 1 }, { n: '커널 버전', d: '예시', go: 1, off: 1 }, { n: '빌드 번호', d: '예시', go: 1 }, { n: '블루투스 주소', d: '00:00:00:00:00:00', go: 1, off: 1 }, { n: 'VIN 번호', d: 'YV1XXXXXXXXXXXXXX (예시)', go: 1 }] },
+  접근성: { items: [{ h: '자막' }, { n: '자막 환경설정', d: '꺼짐', ic: 'cc', go: 1 }] },
+  '소프트웨어 업데이트': { items: () => [{ h: '설치된 소프트웨어' }, ...(S.checking ? [{ g: [{ n: '업데이트 확인 중...', html2: '<i class="spin"></i>' }] }] : [{ g: [{ n: '현재 버전', d: '5.2.16', btn: '릴리즈 노트', to: '릴리스 노트' }] }, { html: '<p class="long small">소프트웨어 업데이트는 자동으로 다운로드됩니다. 업데이트를 설치할 준비가 되면 알림을 받게 됩니다.<br><em>개인정보 보호설정</em></p>' }])] },
+  '릴리스 노트': { paper: 1, items: [{ html: '<div class="note"><p>차량 소프트웨어를 업데이트하면 최신 기능과 개선 사항이 차량에 반영됩니다. 업데이트는 주로 무선(OTA)으로 수행됩니다.</p><p>일부 업데이트는 볼보 공식 서비스 센터에서만 제공합니다.</p><h2>소프트웨어 5.2.16 업데이트</h2><p>소프트웨어 배포일: 2026-09-15</p><aside><b>참고</b><br>배포일로부터 약 3주 후에 무선으로 다운로드할 수 있습니다.</aside></div>' }] },
+  저장용량: { items: [['음악 및 오디오', 'music', '0.50GB', 0], ['기타 앱', 'grid', '2.4GB', 1.5], ['Files', 'folder', '0.00GB', 0], ['시스템', 'sys', '55GB', 42]].map(([n, ic, v, p]) => ({ html: `<div class="store">${svg(ic)}<b>${n}</b><b>${v}</b><i style="--p:${p}%"></i></div>` })) },
+  '재설정 옵션': { items: ['네트워크 재설정', '앱 설정 재설정', '모든 데이터 삭제(공장 초기화)'].map(n => ({ n, to: n })) },
+  '네트워크 재설정': reset('이 작업은 다음의 네트워크 설정을 모두 재설정합니다.', ['Wi-Fi', 'Bluetooth'], '네트워크 재설정'),
+  '앱 설정 재설정': reset('이 작업은 다음의 모든 설정을 재설정합니다.', ['비활성화된 앱', '비활성화된 앱 알림', '작업을 위한 기본 애플리케이션', '앱의 백그라운드 데이터 제한', '모든 권한 제한'], '앱 설정 재설정', '앱 데이터는 상실되지 않습니다.'),
+  '모든 데이터 삭제(공장 초기화)': reset('이 작업을 수행하면 차량 헤드유닛에서 다음과 같은 모든 데이터가 삭제됩니다.', ['관리자 및 일반 프로필', '추가된 계정', '페어링된 장치', '시스템 및 앱 데이터 설정', '다운로드된 앱'], '공장 초기화'),
+  '라디오 설정': { items: [{ h: '라디오 알림' }, { n: '알람', ic: 'warn', ck: 'r_alarm', on: 1 }, { n: '교통상황', ic: 'car', ck: 'r_traffic' }, { n: '뉴스', ic: 'news', ck: 'r_news' }] },
+  '법률 정보': { items: ['시스템 WebView 라이선스', '타사 라이선스', '제3자 앱 라이선스', '오픈 소스 소프트웨어 정보'].map(n => ({ n, go: 1 })) },
+};
+function reset(t, list, btn, end = '') {
+  return { items: [{ html: `<div class="reset"><p>${t}</p><ul>${list.map(x => `<li>${x}</li>`).join('')}</ul><p>${end}</p></div><button class="cta" data-say="${DEMO}">${btn}</button>` }] };
+}
+function soundBox() {
+  const st = S.sound === '스테이지', k = st ? 'stage' : 'focus';
+  const spot = st ? '<path d="M6 72a64 64 0 0 1 128 0z" fill="#0db2f5" opacity=".6"/>' : { 모두: '', 운전석: '<circle cx="48" cy="68" r="27" fill="#0db2f5" opacity=".5"/>', 앞좌석: '<ellipse cx="70" cy="68" rx="50" ry="27" fill="#0db2f5" opacity=".5"/>', 뒷좌석: '<ellipse cx="70" cy="107" rx="46" ry="23" fill="#0db2f5" opacity=".5"/>' }[S.focus];
+  return `<div class="sound"><div role="radiogroup">${st ? '' : '<h3>포커스</h3>'}${(st ? ['서라운드', '콘서트 홀', '재즈 클럽'] : ['모두', '운전석', '앞좌석', '뒷좌석']).map(o => `<button role="radio" aria-checked="${S[k] === o}" data-k="${k}" data-v="${o}">${o}<i></i></button>`).join('')}</div><svg width="284" height="284" viewBox="0 0 140 140"><use href="#cabin"/>${spot}</svg></div>`;
+}
+
+// ---- 그리기
+const get = k => k === 'priv.all' ? Object.values(S.priv).every(Boolean) : k.startsWith('priv.') ? S.priv[k.slice(5)] : S[k];
+function set(k, v) {
+  if (k === 'priv.all') Object.keys(S.priv).forEach(x => S.priv[x] = v);
+  else if (k.startsWith('priv.')) S.priv[k.slice(5)] = v; else S[k] = v;
+}
+const sw = (k, n, off) => `<button class="sw" role="switch" aria-label="${n}" aria-checked="${!!get(k)}" data-tg="${k}" ${off ? 'aria-disabled="true"' : ''}><i></i></button>`;
+function slider(i) {
+  if (S[i.sl] === undefined) S[i.sl] = i.def ?? 50;
+  return `<input type="range" min="0" max="100" value="${S[i.sl]}" data-sl="${i.sl}" ${i.mid ? 'data-mid' : ''} aria-label="${i.n}">`;
+}
+function item(i) {
+  if (i.h) return `<h2 class="sec">${i.hi ? svg(i.hi, 36) : ''}<span>${i.h}${i.hd ? `<small>${i.hd}</small>` : ''}</span></h2>`;
+  if (i.g) return `<div class="group">${i.g.map(item).join('')}</div>`;
+  if (i.empty) return `<div class="empty"><b>${i.empty}</b><p>${i.d}</p></div>`;
+  if (i.html) return i.html;
+  if ((i.tg || i.ck) && get(i.tg || i.ck) === undefined) set(i.tg || i.ck, !!i.on);
+  if (i.seg && S[i.k] === undefined) S[i.k] = i.def || i.seg[0];
+  const icon = i.app ? appIcon(i.n) : i.ic ? svg(i.ic) : i.wf ? '<svg width="32" height="28" viewBox="0 0 32 28"><path d="M16 26 2 9q14-12 28 0z" fill="currentColor"/></svg>' : i.pad ? '<span style="width:32px"></span>' : '';
+  const right = i.tg ? sw(i.tg, i.n, i.off)
+    : i.seg ? `<div class="seg" role="radiogroup">${i.seg.map(o => `<button role="radio" aria-checked="${S[i.k] === o}" data-k="${i.k}" data-v="${o}">${o}</button>`).join('')}</div>`
+    : i.sl ? slider(i)
+    : i.btn ? `<button class="rb ${i.blue ? 'blue' : ''}" ${i.off ? 'aria-disabled="true"' : i.to ? `data-open="${i.to}"` : `data-say="${i.say}"`}>${i.btn}</button>`
+    : i.html2 || (i.to || i.go ? '<svg class="chev" width="16" height="28" viewBox="0 0 16 28"><path class="ln" stroke-width="2.600" d="m3 3 10 11L3 25"/></svg>' : '');
+  const text = i.n ? `<span class="tx"><b>${i.n}</b>${i.d ? `<small>${i.d}</small>` : ''}</span>` : '';
+  if (i.ck) return `<button class="line" role="checkbox" aria-checked="${!!S[i.ck]}" data-tg="${i.ck}">${icon}${text}<span class="chk"><svg width="26" height="26" viewBox="0 0 24 24"><path class="ln" stroke-width="3" d="m5 12 5 5 9-10"/></svg></span></button>`;
+  const link = !i.btn && (i.to || i.go || i.say), cls = `line${i.wide ? ' wide-r' : ''}${i.off ? ' off' : ''}${i.sl ? ' has-sl' : ''}`;
+  return link
+    ? `<button class="${cls}" ${i.off ? 'aria-disabled="true"' : i.to ? `data-open="${i.to}"` : i.say ? `data-say="${i.say}"` : `data-say="'${i.n}' 화면은 준비 중입니다"`}>${icon}${text}${right}</button>`
+    : `<div class="${cls}">${icon}${text}${right}</div>`;
+}
+const stack = [];
+let origin = 'vehicle'; // 세부 화면을 연 곳 (뒤로 가면 돌아감)
+function render(keep) {
+  const id = stack.at(-1), c = SCREENS[id], box = $('#d-body'), y = box.scrollTop;
+  $('#detail').classList.toggle('paper', !!c.paper);
+  $('#d-title').textContent = c.t || id;
+  $('#d-back').innerHTML = c.close ? '<svg width="28" height="28" viewBox="0 0 24 24"><path class="ln" d="M5 5l14 14M19 5 5 19"/></svg>' : '<svg width="24" height="32"><use href="#i-back"/></svg>';
+  $('#d-right').innerHTML = c.head ? sw(c.head, id) : c.right ? `<button data-say="'${c.right}'는 준비 중입니다">${c.right}</button>` : '';
+  box.innerHTML = (typeof c.items === 'function' ? c.items() : c.items).map(item).join('');
+  box.scrollTop = keep ? y : 0;
+  $$('input[data-sl]', box).forEach(fill);
+}
+function open_(id) {
+  stack.push(id);
+  if (id === '소프트웨어 업데이트') { S.checking = true; setTimeout(() => { S.checking = false; if (stack.at(-1) === id) render(); }, 1300); }
+  render(); show('detail');
+}
+function back() { stack.pop(); if (stack.length) render(); else origin === 'vehicle' ? showTab('settings') : show(origin); }
+function fill(e) {
+  const v = +e.value, mid = 'mid' in e.dataset;
+  e.style.setProperty('--a', (mid ? Math.min(50, v) : 0) + '%'); e.style.setProperty('--v', (mid ? Math.max(50, v) : v) + '%');
+}
+function sync() { // 퀵 컨트롤, 상태바에 반영
+  $$('.qk[data-q]').forEach(b => b.setAttribute('aria-pressed', !!S[b.dataset.q]));
+  $('.bt').classList.toggle('on', S.bt); tick(); drawApp();
+}
+document.addEventListener('input', e => { const k = e.target.dataset.sl; if (k) { S[k] = +e.target.value; fill(e.target); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.getAttribute('aria-disabled') === 'true') return;
+  const d = b.dataset;
+  if (d.open) { if (view !== 'detail') { stack.length = 0; origin = view; } open_(d.open); }
+  else if (b.id === 'd-back') back();
+  else if (d.app) openApp(d.app);
+  else if (d.at) { S.at[S.app] = d.at; drawApp(); }
+  else if (d.r) radio(d.r);
+  else if (d.fav) { S.fav.has(d.fav) ? S.fav.delete(d.fav) : S.fav.add(d.fav); drawApp(true); }
+  else if (d.rt) { S.rt.has(d.rt) ? S.rt.delete(d.rt) : S.rt.add(d.rt); drawApp(true); }
+  else if (d.say) toast(d.say);
+  else if (d.tg) { const v = !get(d.tg); set(d.tg, v); $$(`#detail [data-tg="${d.tg}"]`).forEach(x => x.setAttribute('aria-checked', v)); sync(); }
+  else if (d.k) { S[d.k] = d.v; $$(`#detail [data-k="${d.k}"]`).forEach(x => x.setAttribute('aria-checked', x.dataset.v === d.v)); }
+  else return;
+  if ((d.tg || d.k) && SCREENS[stack.at(-1)].live) render(true);
+});
+
+// ==== 앱 화면 ====
+Object.assign(S, { app: '라디오', at: {}, fav: new Set(), rt: new Set(), playing: false, freq: '97.7' });
+const CH = [['95.7', 'kbs1R_mu'], ['88.1'], ['89.3'], ['90.3'], ['91.1'], ['97.7']];
+const head = (n, right = '') => `<div class="app-head"><span class="ic" style="background:${APPS.find(a => a[0] === n)[1]}"></span>${n === '블루투스 플레이어' ? '블루투스 오디오' : n}<span class="r">${right}</span></div>`;
+const atabs = (list, cls = '') => `<div class="atabs ${cls}" role="tablist">${list.map(([n, ic], i) => `<button role="tab" aria-selected="${(S.at[S.app] || list[0][0]) === n}" data-at="${n}">${ic ? svg(ic, 34) : ''}${n}</button>`).join('')}</div>`;
+const NG = '음성 안내는 실제 차량에서 이용할 수 있습니다';
+const APP = {
+  라디오() {
+    const favs = S.at['라디오'] === '즐겨찾기', list = CH.filter(c => !favs || S.fav.has(c[0]));
+    return head('라디오', `<button data-open="라디오 설정" aria-label="라디오 설정"><svg width="32" height="32"><use href="#i-gear"/></svg></button>`) + atabs([['채널', 'wave'], ['즐겨찾기', 'star']])
+      + `<div class="a-body scroll" style="top:176px;bottom:82px">${list.map(([f, n]) => `<div class="ch ${f === S.freq ? 'now' : ''}"><button class="pick" data-r="${f}"><span class="cov">${svg('wave', 36)}</span><span><b>${n || f + ' MHz'}</b>${n ? `<small>${f} MHz</small>` : ''}</span></button><span>FM</span><button class="fav" data-fav="${f}" aria-pressed="${S.fav.has(f)}" aria-label="${f} 즐겨찾기">${svg('star', 34)}</button></div>`).join('') || '<div class="mid" style="top:110px"><b style="font-size:26px">즐겨찾기 없음</b><p>채널의 별을 누르면 여기에 표시됩니다</p></div>'}</div>`
+      + `<div class="player"><span class="cover"></span><div>${S.freq} MHz<small>FM</small></div><button data-r="prev" aria-label="이전 채널">${svg('prev', 38)}</button><button data-r="play" aria-label="재생 또는 일시정지">${svg(S.playing ? 'pause' : 'play', 36)}</button><button data-r="next" aria-label="다음 채널">${svg('next', 38)}</button></div>`;
+  },
+  '블루투스 플레이어': () => head('블루투스 플레이어') + '<div class="mid" style="top:240px"><p style="font-weight:600;margin-bottom:180px">블루투스 오디오가 연결 해제됨</p><button class="pill" data-open="블루투스">블루투스에 연결</button></div>',
+  전화: () => head('전화') + `<div class="mid" style="top:130px"><svg width="130" height="220" viewBox="4 0 16 24" preserveAspectRatio="none" style="margin:0 auto 60px;color:#77747a"><path fill="none" stroke="currentColor" stroke-width=".4" d="m6 7 12 10-6 5V2l6 5L6 17"/></svg><b>${S.bt ? '연결된 휴대폰 없음' : '블루투스 꺼짐'}</b><p>${S.bt ? '블루투스에서 휴대폰을 연결하십시오' : '전화를 걸거나 받으려면 블루투스를 켜십시오'}</p><button class="cta blue" data-open="블루투스">블루투스로 가기</button></div>`,
+  'NUGU Auto'() {
+    const d = new Date(), rt = [['퇴근길', '주중, 오후 06:00 ~ 오후 08:00 / 집까지 길안내 해줘'], ['출근길', '주중, 오전 07:00 ~ 오전 09:00 / 회사까지 길안내 해줘'], ['여름 출근길', '주중, 오전 07:00 ~ 오전 09:00 / 에어컨 켜줘 / 온도 16…']];
+    const media = S.at['NUGU Auto'] === '미디어';
+    return `<div class="app-head"><b style="color:#2fb4f5;letter-spacing:1px;font-size:29px">NUGU</b><span class="r"><button data-ext="FLO"><span class="ic" style="border-radius:7px;width:42px;height:42px;background:#2447e8;font-size:24px;font-weight:800">F</span></button><button data-say="'도움말' 화면은 준비 중입니다" aria-label="도움말">${svg('help', 40)}</button><button data-say="'NUGU 설정' 화면은 준비 중입니다" aria-label="NUGU 설정"><svg width="38" height="38" viewBox="0 0 32 32"><use href="#i-gear"/></svg></button></span></div>`
+      + atabs([['홈'], ['미디어']], 'big') + `<div class="a-body scroll" style="top:176px">${media ? '<div class="mid" style="top:150px"><b style="font-size:26px">미디어</b><p>이 화면은 준비 중입니다</p></div>' : `<div class="nugu">
+      <div class="wx">${svg('cloud', 64)}<div><b>8° 구름많음</b>-4°/8°<br>현재 위치</div></div>
+      <div class="day"><div class="dt">${d.toLocaleDateString('ko-KR', { weekday: 'long' })}<b>${d.getDate()}</b></div><div><b>NUGU 로그인</b>오늘의 일정을 확인할 수 있어요.</div><button class="nb on" data-say="${DEMO}">로그인</button></div>
+      <div class="box"><h2>루틴<button data-say="'루틴 목록' 화면은 준비 중입니다">루틴 목록 ›</button></h2>${rt.map(([n, t]) => `<div class="rt"><div><em>추천 루틴</em><b>${n}</b>${t}</div><button class="nb ${S.rt.has(n) ? 'on' : ''}" data-rt="${n}" aria-pressed="${S.rt.has(n)}">${S.rt.has(n) ? '사용 중' : '사용'}</button></div>`).join('')}</div>
+      <button class="tip" data-say="${NG}"><b>NUGU 더 잘쓰는 꿀팁!</b>"아리아, 도움말 알려줘"</button>
+      <div class="box"><h2>겨울에 추천하는 발화예요</h2><div class="says">${[['카컨트롤', '핸들 열선 켜줘', 'car'], ['뮤직', '겨울 노래 추천해줘', 'music'], ['날씨', '미세먼지 알려줘', 'cloud'], ['날씨', '오늘 추워?', 'cloud']].map(([c, t, i]) => `<button class="say" data-say="${NG}"><span>${c}<b>${t}</b></span>${svg(i, 40)}</button>`).join('')}</div></div></div>`}</div>`;
+  },
+};
+function drawApp(keep) {
+  const a = $('#app'), y = keep ? $('.a-body', a)?.scrollTop : 0;
+  a.innerHTML = APP[S.app]();
+  if (y) $('.a-body', a).scrollTop = y;
+  $('#dock .media [data-r]').innerHTML = svg(S.playing ? 'pause' : 'play', 34);
+}
+function openApp(n) {
+  S.app = n; drawApp(); show('app');
+  if (n === '라디오') $('#dock').classList.add('playing');
+}
+function radio(c) {
+  const i = CH.findIndex(x => x[0] === S.freq);
+  if (c === 'play') S.playing = !S.playing;
+  else if (c === 'prev' || c === 'next') S.freq = CH[(i + (c === 'next' ? 1 : CH.length - 1)) % CH.length][0];
+  else { S.freq = c; S.playing = true; }
+  drawApp(true);
+}
+
+// ---- 화면 이동
+let view, tab = 'quick';
+const carView = () => ['vehicle', 'tire', 'diag'].includes(view) || view === 'detail' && origin === 'vehicle';
+function show(v) {
+  view = v;
+  $$('.view').forEach(e => e.classList.toggle('on', e.dataset.view === v));
+  const inCar = carView();
+  $('#detail').classList.toggle('with-dock', !inCar);
+  $('#dock').classList.toggle('hide', v === 'apps' || inCar);
+  $('#btn-car use').setAttribute('href', inCar ? '#i-car-on' : '#i-car');
+  $('#btn-apps').style.color = v === 'apps' ? 'var(--blue)' : '';
+}
+function showTab(t) {
+  tab = t;
+  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  $$('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === t));
+  show('vehicle');
+}
+let toastTimer;
+function toast(m) {
+  const t = $('#toast'); t.textContent = m; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'home-key') { $('#home').classList.remove('full'); show('home'); }
+  else if (b.id === 'btn-apps') show(view === 'apps' ? 'home' : 'apps');
+  else if (b.id === 'btn-car') carView() ? show('home') : showTab('quick');
+  else if (b.id === 'map') $('#home').classList.toggle('full');
+  else if (d.tab) showTab(d.tab);
+  else if ('settings' in d) showTab('settings');
+  else if (d.go) show(d.go);
+  else if ('back' in d) showTab('state');
+  else if (d.todo) toast(`'${d.todo}' 화면은 준비 중입니다`);
+  else if (d.ext) toast(`${d.ext}: 실제 차량에서 이용할 수 있습니다`);
+  else if ('climate' in d) toast('공조 화면은 준비 중입니다');
+  else if (b.getAttribute('aria-disabled') === 'true') toast('지금은 사용할 수 없습니다');
+  else if (d.q) { S[d.q] = !S[d.q]; sync(); }
+});
+
+// ---- 밝기
+const br = $('#bright');
+const setBright = () => { br.style.setProperty('--v', br.value + '%'); $('#dim').style.opacity = br.value < 46 ? (46 - br.value) / 46 * .65 : 0; };
+br.addEventListener('input', setBright); setBright();
+
+// ---- 시계, 화면 맞춤
+const clock = () => new Date().toLocaleTimeString('ko-KR', S.h24 ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit', hour12: true });
+const tick = () => $('#clock').textContent = clock();
+tick(); setInterval(tick, 5000);
+const fit = () => {
+  const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight, k = Math.min(w / 776, h / 1072);
+  $('#device').style.transform = `translate(${(w - 760 * k) / 2}px,${(h - 1056 * k) / 2}px) scale(${k})`;
+};
+addEventListener('resize', fit); fit();
+show('home');
+</script>
+</body>
+</html>
