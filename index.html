@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><!-- 휴대폰 브라우저의 강제 다크 모드가 색을 바꾸지 않게 -->
+<meta name="theme-color" content="#050506">
 <title>센터 디스플레이 체험</title>
 <style>
 :root{
+  color-scheme:only dark; /* only가 있어야 브라우저의 강제 다크 모드가 꺼짐 */
   --bg:#131214; --card:#2a292b; --card-hi:#3b3a3c; --bar:#3a393b; --line:#38373a;
   --text:#f4f1ea; --sub:#b5b1ab; --off:#7b7874; --blue:#0db2f5; --blue-dim:#2f6f97; --red:#ff3b2b;
 }
@@ -1101,7 +1104,7 @@ function climate(c, a) {
   else if (c === 'pure') C.pure = !C.pure;
   else if (c === 'noti') { C.pop = ''; $('#noti').classList.toggle('on'); }
   else if (c === 'clear') C.noti = [];
-  else if (c === 'reload') return location.reload();
+  else if (c === 'reload') { try { sessionStorage.removeItem('intro'); } catch {} return location.reload(); } // 입장 장면부터 다시
   else if (c === 'head') { const b = $('.qk[data-c=head]'); b.setAttribute('aria-pressed', true); setTimeout(() => b.setAttribute('aria-pressed', false), 1500); toast('뒷좌석 헤드레스트를 접습니다'); }
   else if (c === 'tire') { tire(1); setTimeout(() => tire(2), 1600); }
   drawClimate();
