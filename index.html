@@ -831,13 +831,13 @@ function climate(c, a) {
   else if (c === 'tab') C.tab = a;
   else if (c === 'mode') { C.mode = a; C.max = false; }
   else if (c === 'fan') { if (C.rear) C.rfan = +a; else { C.fan = +a; C.max = false; } }
-  else if (c === 'z') { // 자동·꺼짐에서 누르면 그 방향만 켜진 수동이 되고, 마지막 하나는 끌 수 없음
+  else if (c === 'z') { // 자동·꺼짐에서 누르면 그 방향만 켜진 수동이 되고, 마지막 하나까지 끄면 모두 꺼지고 자동으로 돌아감
     if (C.mode !== '수동' || C.max) C.z = { ws: false, face: false, foot: false };
     C.mode = '수동'; C.max = false; C.z[a] = !C.z[a];
-    if (!Object.values(C.z).some(Boolean)) C.z[a] = true;
+    if (!Object.values(C.z).some(Boolean)) C.mode = '자동';
   }
   else if (c === 'ac') { if (C.mode === '꺼짐') { C.mode = '자동'; C.ac = true; } else C.ac = !C.ac; }
-  else if (c === 'max') { C.max = !C.max; if (C.max) { C.mode = '수동'; C.z = { ws: true, face: false, foot: false }; } }
+  else if (c === 'max') { C.max = !C.max; C.mode = C.max ? '수동' : '자동'; C.z = { ws: C.max, face: false, foot: false }; } // 끄면 자동으로 돌아감
   else if (c === 'rec') { if (C.max || C.mode === '꺼짐') { C.mode = '자동'; C.max = false; C.rec = true; } else C.rec = !C.rec; }
   else if (c === 'rdef') C.rdef = !C.rdef;
   else if (c === 'rear') C.rear = !C.rear;
